@@ -42,6 +42,8 @@ class FieldDeviceLabConan(ConanFile):
 
     def requirements(self):
         self.requires("nlohmann_json/3.12.0")
+
+    def build_requirements(self):
         if self.options.with_tests:
             self.test_requires("gtest/1.17.0")
 
@@ -56,6 +58,10 @@ class FieldDeviceLabConan(ConanFile):
         dependencies = CMakeDeps(self)
         dependencies.generate()
 ```
+
+Runtime dependencies go in `requirements()`. GoogleTest is a test-only requirement
+declared in `build_requirements()`, so it is not propagated as a runtime dependency and
+is not resolved at all when `with_tests` is off, as in the target build.
 
 The implementation must validate this sketch against the installed Conan version.
 Recipe behavior, not textual similarity to this example, is the acceptance criterion.
