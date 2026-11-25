@@ -13,6 +13,7 @@ endif()
 
 add_library(field_device_core
     src/measurement.cpp
+    src/voltage_sag.cpp
 )
 
 add_library(field_device::core ALIAS field_device_core)
@@ -28,3 +29,7 @@ target_include_directories(field_device_core
 )
 
 field_device_apply_warnings(field_device_core)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
