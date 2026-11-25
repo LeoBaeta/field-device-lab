@@ -19,3 +19,17 @@ std::size_t phase_index(const Phase phase)
 }
 
 }  // namespace field_device::detail
+
+namespace field_device {
+
+PhaseMeasurement& MeasurementFrame::for_phase(const Phase phase)
+{
+    return phases.at(detail::phase_index(phase));
+}
+
+const PhaseMeasurement& MeasurementFrame::for_phase(const Phase phase) const
+{
+    return phases.at(detail::phase_index(phase));
+}
+
+}  // namespace field_device
