@@ -178,7 +178,7 @@ These capabilities remain in the development roadmap.
 - [ ] The ended event reports 60 ms duration.
 - [ ] The final summary matches the specified values.
 - [ ] Repeated runs produce byte-for-byte identical standard output.
-- [ ] Unit tests cover sag start, continuation, hysteresis, recovery, and duration.
+- [x] Unit tests cover sag start, continuation, hysteresis, recovery, and duration.
 - [ ] A process-level test executes the binary and verifies output and exit status.
 - [ ] Invalid arguments and an unknown scenario fail with useful diagnostics.
 - [ ] No wall-clock, random, file, network, or sleep behavior affects the scenario.

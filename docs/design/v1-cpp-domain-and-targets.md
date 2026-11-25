@@ -209,7 +209,9 @@ private:
 ```
 
 The detector expects structurally validated frames, processes good voltage values, and
-emits only state transitions. It has no dependency on JSON, standard streams, wall
+emits only state transitions. A voltage that is not good, or has no value, produces no
+transition and leaves that phase's state unchanged: a dropout neither ends an active
+sag nor restarts its duration. It has no dependency on JSON, standard streams, wall
 clocks, command-line arguments, or protocol types.
 
 The first implementation must make validation-before-processing visible in the caller.

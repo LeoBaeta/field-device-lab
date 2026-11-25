@@ -63,15 +63,15 @@ cmake --preset gcc-debug
 cmake --build --preset gcc-debug
 ```
 
-Once test targets are present, run them with:
+Run the unit tests with:
 
 ```bash
 ctest --preset gcc-debug
 ```
 
-The current checkpoint builds the `field_device_core` library but registers no test
-yet, so the strict test preset intentionally reports an error until the first test
-exists.
+The current checkpoint builds the `field_device_core` library, with the per-phase
+voltage-sag detector, and its GoogleTest unit tests. The `grid-monitor` executable is
+not built yet.
 
 Generated Conan metadata, CMake user presets, and build output are placed under
 `build/` or other ignored paths and must not be committed.
