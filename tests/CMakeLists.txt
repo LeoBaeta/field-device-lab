@@ -1,6 +1,7 @@
 include(GoogleTest)
 
 add_executable(field-device-unit-tests
+    unit/scenario_test.cpp
     unit/voltage_sag_test.cpp
 )
 
