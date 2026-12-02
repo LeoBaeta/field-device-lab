@@ -1,6 +1,7 @@
 include(GoogleTest)
 
 add_executable(field-device-unit-tests
+    unit/diagnostic_json_test.cpp
     unit/scenario_test.cpp
     unit/voltage_sag_test.cpp
 )
@@ -8,6 +9,7 @@ add_executable(field-device-unit-tests
 target_link_libraries(field-device-unit-tests
     PRIVATE
         field_device::core
+        grid_monitor_app
         GTest::gtest_main
 )
 

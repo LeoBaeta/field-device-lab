@@ -31,6 +31,26 @@ target_include_directories(field_device_core
 
 field_device_apply_warnings(field_device_core)
 
+# Application layer: serialization and process boundary. Kept out of the core
+# (ADR 0006); a library only so unit tests can link it.
+add_library(grid_monitor_app STATIC
+    app/diagnostic_json.cpp
+)
+
+target_include_directories(grid_monitor_app
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/app>
+)
+
+target_link_libraries(grid_monitor_app
+    PUBLIC
+        field_device::core
+    PRIVATE
+        nlohmann_json::nlohmann_json
+)
+
+field_device_apply_warnings(grid_monitor_app)
+
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
