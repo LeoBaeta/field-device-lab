@@ -134,10 +134,10 @@ The final record exposes:
 {"type":"summary","frames":6,"events_started":1,"events_ended":1,"active_events":0}
 ```
 
-The implementation will add a checked-in golden-output fixture when the JSON field
-layout is implemented. That fixture will own exact key order and numeric lexical
-formatting. Until then, this specification owns semantic fields, record order, and
-values rather than an unpublished byte sequence.
+The checked-in golden-output fixture
+[`tests/integration/phase-b-voltage-sag.jsonl`](../../tests/integration/phase-b-voltage-sag.jsonl)
+owns exact key order and numeric lexical formatting. This specification owns semantic
+fields, record order, and values.
 
 ## Standard error and exit status
 
@@ -172,13 +172,13 @@ These capabilities remain in the development roadmap.
 
 ## Acceptance criteria
 
-- [ ] The documented command runs successfully on a supported host.
-- [ ] Six measurement records are emitted in sequence order.
-- [ ] Exactly one Phase-B voltage-sag start and one end are emitted.
-- [ ] The ended event reports 60 ms duration.
-- [ ] The final summary matches the specified values.
-- [ ] Repeated runs produce byte-for-byte identical standard output.
+- [x] The documented command runs successfully on a supported host.
+- [x] Six measurement records are emitted in sequence order.
+- [x] Exactly one Phase-B voltage-sag start and one end are emitted.
+- [x] The ended event reports 60 ms duration.
+- [x] The final summary matches the specified values.
+- [x] Repeated runs produce byte-for-byte identical standard output.
 - [x] Unit tests cover sag start, continuation, hysteresis, recovery, and duration.
-- [ ] A process-level test executes the binary and verifies output and exit status.
-- [ ] Invalid arguments and an unknown scenario fail with useful diagnostics.
+- [x] A process-level test executes the binary and verifies output and exit status.
+- [x] Invalid arguments and an unknown scenario fail with useful diagnostics.
 - [ ] No wall-clock, random, file, network, or sleep behavior affects the scenario.

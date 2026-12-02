@@ -69,9 +69,21 @@ Run the unit tests with:
 ctest --preset gcc-debug
 ```
 
-The current checkpoint builds the `field_device_core` library, with the per-phase
-voltage-sag detector, and its GoogleTest unit tests. The `grid-monitor` executable is
-not built yet.
+The current checkpoint builds the `field_device_core` library (domain types, the
+per-phase voltage-sag detector and the built-in scenario), the `grid-monitor`
+executable, GoogleTest unit tests, and process-level tests that run the binary against
+a golden output file.
+
+Run the first scenario:
+
+```bash
+./build/Debug/grid-monitor --scenario phase-b-voltage-sag
+```
+
+It writes one JSON object per line: six measurements, the Phase-B sag start and end
+events, and a summary. The expected output is
+[`tests/integration/phase-b-voltage-sag.jsonl`](tests/integration/phase-b-voltage-sag.jsonl).
+Frame validation and quality reasons are not implemented yet.
 
 Generated Conan metadata, CMake user presets, and build output are placed under
 `build/` or other ignored paths and must not be committed.
