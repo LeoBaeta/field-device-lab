@@ -35,6 +35,7 @@ field_device_apply_warnings(field_device_core)
 # (ADR 0006); a library only so unit tests can link it.
 add_library(grid_monitor_app STATIC
     app/diagnostic_json.cpp
+    app/grid_monitor.cpp
 )
 
 target_include_directories(grid_monitor_app
@@ -50,6 +51,17 @@ target_link_libraries(grid_monitor_app
 )
 
 field_device_apply_warnings(grid_monitor_app)
+
+add_executable(grid-monitor
+    app/grid_monitor_main.cpp
+)
+
+target_link_libraries(grid-monitor
+    PRIVATE
+        grid_monitor_app
+)
+
+field_device_apply_warnings(grid-monitor)
 
 if(BUILD_TESTING)
     add_subdirectory(tests)
