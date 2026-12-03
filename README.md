@@ -83,7 +83,10 @@ Run the first scenario:
 It writes one JSON object per line: six measurements, the Phase-B sag start and end
 events, and a summary. The expected output is
 [`tests/integration/phase-b-voltage-sag.jsonl`](tests/integration/phase-b-voltage-sag.jsonl).
-Frame validation and quality reasons are not implemented yet.
+Every frame is validated before detection (identifier, time, and per-value presence,
+reason, finiteness and range rules); an invalid frame stops the run with exit status 1
+and a diagnostic on standard error. The rules are listed in
+[`docs/design/v1-cpp-domain-and-targets.md`](docs/design/v1-cpp-domain-and-targets.md#implemented-rules-2026-12-03).
 
 Generated Conan metadata, CMake user presets, and build output are placed under
 `build/` or other ignored paths and must not be committed.

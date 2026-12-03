@@ -170,6 +170,36 @@ Stateless validation includes:
 Sequence gaps, duplicates, inactive sessions, and time regression require receiver
 history and remain outside this stateless operation.
 
+### Implemented rules (2026-12-03)
+
+ADR 0003 deferred the complete set of valid usability/reason combinations. The first
+implementation (`include/field_device/validation.hpp`) chooses:
+
+| Check | Rule | Issue |
+|---|---|---|
+| Identifiers | `source_id` and `session_id`: 1–128 bytes of `A–Z a–z 0–9 . _ / -` | `identifier_empty`, `identifier_too_long`, `identifier_bad_character` |
+| Time | measurement time ≥ 0 | `negative_time` |
+| Presence | good, questionable and invalid values carry a number; unavailable values do not | `value_missing`, `value_unexpected` |
+| Reasons | good values carry no reason; every other state carries at least one | `reasons_unexpected`, `reasons_missing` |
+| Numbers | every present number is finite, whatever the usability | `value_not_finite` |
+| Range | good and questionable: voltage ≥ 0 V, current ≥ 0 A, frequency > 0 Hz | `value_out_of_range` |
+
+- **Good with reasons is rejected.** ADR 0003 says good values "normally" have none.
+  The strict reading is chosen because relaxing a rule later breaks no producer, while
+  tightening it would.
+- **Invalid values may be out of range.** That is what `invalid` with
+  `out_of_physical_range` exists for; only NaN and infinity are refused for every
+  state.
+- **Zero voltage and current are valid.** A dead phase reads zero.
+- Each value reports at most one issue (the first rule it breaks, in the table's
+  order); a frame reports every failing field, in frame order.
+- **UTC consistency is not checked yet:** v1 frames carry no UTC field.
+
+`grid-monitor` validates every frame before the detector sees it. The first invalid
+frame is not written; its sequence number and all its errors go to standard error, for
+example `grid-monitor: frame 3 rejected: frequency: value_out_of_range`, and the run
+ends with status 1 and no summary.
+
 ## Voltage-sag configuration and transitions
 
 ```cpp
