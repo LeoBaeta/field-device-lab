@@ -5,6 +5,7 @@ add_executable(field-device-unit-tests
     unit/grid_monitor_test.cpp
     unit/quality_test.cpp
     unit/scenario_test.cpp
+    unit/validation_test.cpp
     unit/voltage_sag_test.cpp
 )
 

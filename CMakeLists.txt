@@ -14,6 +14,7 @@ endif()
 add_library(field_device_core
     src/measurement.cpp
     src/scenario.cpp
+    src/validation.cpp
     src/voltage_sag.cpp
 )
 
