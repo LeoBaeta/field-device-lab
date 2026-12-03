@@ -1,5 +1,7 @@
 #include "grid_monitor.hpp"
 
+#include "field_device/scenario.hpp"
+
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -22,6 +24,14 @@ RunResult run_with(const std::vector<std::string_view>& args)
     std::ostringstream out;
     std::ostringstream err;
     const int status = run(args, out, err);
+    return {status, out.str(), err.str()};
+}
+
+RunResult process_with(const std::vector<field_device::MeasurementFrame>& frames)
+{
+    std::ostringstream out;
+    std::ostringstream err;
+    const int status = process_frames(frames, out, err);
     return {status, out.str(), err.str()};
 }
 
@@ -113,6 +123,46 @@ TEST(GridMonitor, NamesAnUnknownScenario)
     EXPECT_NE(result.status, 0);
     EXPECT_TRUE(result.out.empty());
     EXPECT_NE(result.err.find("unknown scenario 'phase-z-swell'"), std::string::npos)
+        << result.err;
+}
+
+TEST(ProcessFrames, MatchesRunForTheBuiltInScenario)
+{
+    const auto processed = process_with(field_device::make_phase_b_voltage_sag_scenario());
+    const auto ran = run_with({"--scenario", "phase-b-voltage-sag"});
+
+    EXPECT_EQ(processed.status, exit_success);
+    EXPECT_EQ(processed.out, ran.out);
+    EXPECT_TRUE(processed.err.empty());
+}
+
+TEST(ProcessFrames, StopsAtAnInvalidFrameWithoutASummary)
+{
+    auto frames = field_device::make_phase_b_voltage_sag_scenario();
+    frames.at(3).frequency.value = field_device::Hertz{0.0};
+
+    const auto result = process_with(frames);
+    const auto lines = lines_of(result.out);
+
+    EXPECT_EQ(result.status, exit_processing_failure);
+    // Frames 0-2 and the sag start were already written; frame 3 is not.
+    EXPECT_EQ(count_containing(lines, R"("type":"measurement")"), 3U);
+    EXPECT_EQ(count_containing(lines, R"("sequence":3)"), 0U);
+    EXPECT_EQ(count_containing(lines, R"("type":"summary")"), 0U);
+}
+
+TEST(ProcessFrames, NamesTheRejectedFrameAndEveryError)
+{
+    auto frames = field_device::make_phase_b_voltage_sag_scenario();
+    frames.at(3).frequency.value = field_device::Hertz{0.0};
+    frames.at(3).for_phase(field_device::Phase::a).line_current.value.reset();
+
+    const auto result = process_with(frames);
+
+    EXPECT_NE(
+        result.err.find("grid-monitor: frame 3 rejected: "
+                        "phase_a.current: value_missing; frequency: value_out_of_range\n"),
+        std::string::npos)
         << result.err;
 }
 

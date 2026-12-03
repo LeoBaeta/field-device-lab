@@ -3,6 +3,7 @@
 #include "diagnostic_json.hpp"
 
 #include "field_device/scenario.hpp"
+#include "field_device/validation.hpp"
 #include "field_device/voltage_sag.hpp"
 
 #include <exception>
@@ -24,27 +25,18 @@ constexpr field_device::VoltageSagConfiguration contract_configuration{
     .recovery_threshold = field_device::VoltsRms{61.09},
 };
 
-Summary process_phase_b_voltage_sag(std::ostream& out)
+void report_rejected(
+    const field_device::MeasurementFrame& frame,
+    const field_device::ValidationResult& result,
+    std::ostream& err)
 {
-    field_device::VoltageSagDetector detector{contract_configuration};
-    Summary summary;
-
-    for (const auto& frame : field_device::make_phase_b_voltage_sag_scenario()) {
-        out << to_json_line(frame);
-        ++summary.frames;
-
-        for (const auto& transition : detector.process(frame)) {
-            out << to_json_line(transition);
-            if (transition.kind == EventTransitionKind::started) {
-                ++summary.events_started;
-            } else {
-                ++summary.events_ended;
-            }
-        }
+    err << "grid-monitor: frame " << frame.identity.sequence << " rejected: ";
+    std::string_view separator;
+    for (const auto& error : result.errors) {
+        err << separator << error.field << ": " << field_device::to_string(error.issue);
+        separator = "; ";
     }
-
-    summary.active_events = summary.events_started - summary.events_ended;
-    return summary;
+    err << '\n';
 }
 
 }  // namespace
@@ -62,8 +54,40 @@ int run(const std::span<const std::string_view> args, std::ostream& out, std::os
         return exit_usage;
     }
 
+    return process_frames(field_device::make_phase_b_voltage_sag_scenario(), out, err);
+}
+
+int process_frames(
+    const std::span<const field_device::MeasurementFrame> frames,
+    std::ostream& out,
+    std::ostream& err)
+{
     try {
-        const Summary summary = process_phase_b_voltage_sag(out);
+        field_device::VoltageSagDetector detector{contract_configuration};
+        Summary summary;
+
+        for (const auto& frame : frames) {
+            // Validation before processing, visibly in the caller (v1 design).
+            const auto validation = field_device::validate(frame);
+            if (!validation.ok()) {
+                report_rejected(frame, validation, err);
+                return exit_processing_failure;
+            }
+
+            out << to_json_line(frame);
+            ++summary.frames;
+
+            for (const auto& transition : detector.process(frame)) {
+                out << to_json_line(transition);
+                if (transition.kind == EventTransitionKind::started) {
+                    ++summary.events_started;
+                } else {
+                    ++summary.events_ended;
+                }
+            }
+        }
+
+        summary.active_events = summary.events_started - summary.events_ended;
         out << to_json_line(summary);
     } catch (const std::exception& error) {
         err << "grid-monitor: processing failed: " << error.what() << '\n';
