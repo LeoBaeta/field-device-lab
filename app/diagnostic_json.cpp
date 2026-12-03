@@ -16,6 +16,8 @@ using Json = nlohmann::ordered_json;
 using field_device::EventTransitionKind;
 using field_device::Phase;
 using field_device::Qualified;
+using field_device::QualityReason;
+using field_device::QualityReasons;
 using field_device::Usability;
 
 std::string_view name(const Usability usability)
@@ -29,6 +31,33 @@ std::string_view name(const Usability usability)
         return "invalid";
     case Usability::unavailable:
         return "unavailable";
+    }
+    return "unknown";
+}
+
+std::string_view name(const QualityReason reason)
+{
+    switch (reason) {
+    case QualityReason::out_of_physical_range:
+        return "out_of_physical_range";
+    case QualityReason::sensor_fault:
+        return "sensor_fault";
+    case QualityReason::calculation_failed:
+        return "calculation_failed";
+    case QualityReason::insufficient_samples:
+        return "insufficient_samples";
+    case QualityReason::estimated:
+        return "estimated";
+    case QualityReason::substituted:
+        return "substituted";
+    case QualityReason::source_stale:
+        return "source_stale";
+    case QualityReason::configuration_error:
+        return "configuration_error";
+    case QualityReason::overflow:
+        return "overflow";
+    case QualityReason::unknown:
+        return "unknown";
     }
     return "unknown";
 }
@@ -62,14 +91,22 @@ std::int64_t milliseconds(const std::chrono::nanoseconds duration)
     return std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
 }
 
+Json reason_names(const QualityReasons& reasons)
+{
+    Json names = Json::array();
+    for (const QualityReason reason : reasons) {
+        names.push_back(name(reason));
+    }
+    return names;
+}
+
 template <typename Quantity>
 Json qualified(const Qualified<Quantity>& quantity)
 {
-    // Quality reasons are not modelled yet; the list stays empty until they are.
     return Json{
         {"value", quantity.value ? Json(quantity.value->value) : Json(nullptr)},
         {"usability", name(quantity.usability)},
-        {"reasons", Json::array()},
+        {"reasons", reason_names(quantity.reasons)},
     };
 }
 
