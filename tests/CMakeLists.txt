@@ -52,3 +52,33 @@ add_test(
         "-DSTDERR_MATCH=unknown scenario 'phase-z-swell'"
         -P "${grid_monitor_check}"
 )
+
+# Determinism (docs/specs/v1-executable-contract.md): the output must not depend on the
+# environment, the working directory, or anything the binary could read at run time.
+add_test(
+    NAME grid-monitor.phase-b-voltage-sag.ignores-environment
+    COMMAND "${CMAKE_COMMAND}"
+        -DGRID_MONITOR=$<TARGET_FILE:grid-monitor>
+        -DARGS=--scenario,phase-b-voltage-sag
+        -DEXPECT_STATUS=zero
+        -DEXPECT_EMPTY_STDERR=ON
+        -DGOLDEN=${CMAKE_CURRENT_SOURCE_DIR}/integration/phase-b-voltage-sag.jsonl
+        -P "${grid_monitor_check}"
+)
+set_tests_properties(grid-monitor.phase-b-voltage-sag.ignores-environment
+    PROPERTIES
+        # A far time zone, a comma-decimal locale and a different working directory.
+        ENVIRONMENT "TZ=Pacific/Kiritimati;LC_ALL=de_DE.UTF-8;LANG=de_DE.UTF-8"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/integration"
+)
+
+# The symbol scan reads ELF import tables, so it runs where nm understands the binary.
+if(CMAKE_NM AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF")
+    add_test(
+        NAME grid-monitor.imports-no-nondeterministic-functions
+        COMMAND "${CMAKE_COMMAND}"
+            -DBINARY=$<TARGET_FILE:grid-monitor>
+            -DNM=${CMAKE_NM}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/integration/check_forbidden_symbols.cmake"
+    )
+endif()
