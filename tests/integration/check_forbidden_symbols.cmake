@@ -55,6 +55,13 @@ if(NOT status EQUAL 0)
     message(FATAL_ERROR "nm failed on ${BINARY}:\n${errors}")
 endif()
 
+# A statically linked binary imports nothing: library code is copied in, so an empty
+# list would pass without checking anything. Refuse to judge it.
+if(listing STREQUAL "")
+    message(FATAL_ERROR "${BINARY} imports no functions (statically linked?); "
+                        "this check needs a dynamically linked binary")
+endif()
+
 string(REPLACE "\n" ";" lines "${listing}")
 set(found "")
 foreach(line IN LISTS lines)
