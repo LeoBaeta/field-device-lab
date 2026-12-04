@@ -181,4 +181,14 @@ These capabilities remain in the development roadmap.
 - [x] Unit tests cover sag start, continuation, hysteresis, recovery, and duration.
 - [x] A process-level test executes the binary and verifies output and exit status.
 - [x] Invalid arguments and an unknown scenario fail with useful diagnostics.
-- [ ] No wall-clock, random, file, network, or sleep behavior affects the scenario.
+- [x] No wall-clock, random, file, network, or sleep behavior affects the scenario.
+
+The last criterion is checked two ways. Behaviour: `ignores-environment` runs the
+scenario with `TZ`, `LC_ALL`, `LANG` and the working directory changed and compares the
+output with the golden file. Static: `imports-no-nondeterministic-functions` reads the
+binary's imported symbols and rejects clock, random, file, network, sleep and
+environment functions (`tests/integration/check_forbidden_symbols.cmake`). The clock
+cannot be changed in a portable test, so its absence is proved by the symbol scan. The
+scan sees only calls made by the binary's own code. Shared libraries such as libstdc++
+may use these functions internally, but cannot pass their results into the output
+without a call from the program.

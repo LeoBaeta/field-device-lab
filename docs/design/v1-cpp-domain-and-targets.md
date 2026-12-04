@@ -259,6 +259,11 @@ The returned six frames implement the values and timing in the
 this finite fixture. Incremental producer interfaces belong to later live and hardware
 increments.
 
+Determinism is enforced by tests, not only by convention (2026-12-04): the process test
+`ignores-environment` and the import scan `imports-no-nondeterministic-functions` (see
+the contract's acceptance criteria). A later live mode that needs a clock should receive
+it as an injected dependency, so the scenario build keeps passing the scan.
+
 ## Serialization and executable boundary
 
 The application layer owns:

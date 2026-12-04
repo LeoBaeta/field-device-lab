@@ -88,6 +88,13 @@ reason, finiteness and range rules); an invalid frame stops the run with exit st
 and a diagnostic on standard error. The rules are listed in
 [`docs/design/v1-cpp-domain-and-targets.md`](docs/design/v1-cpp-domain-and-targets.md#implemented-rules-2026-12-03).
 
+The output is deterministic, and two process tests check it. One runs the scenario with
+a different time zone, locale and working directory and still expects the golden
+output. The other lists the functions the binary imports (`nm`) and fails if any of them
+reads a clock, random source, file, network or environment variable, or sleeps. With
+this, every criterion in the [v1 executable contract](docs/specs/v1-executable-contract.md)
+is met.
+
 Generated Conan metadata, CMake user presets, and build output are placed under
 `build/` or other ignored paths and must not be committed.
 
