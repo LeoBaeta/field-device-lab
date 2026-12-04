@@ -16,7 +16,8 @@ enum class Usability {
 };
 
 // Protocol-neutral reasons a value is not simply good (ADR 0003). Declaration order is
-// the iteration order of QualityReasons.
+// the iteration order of QualityReasons. `unknown` stays last: quality_reason_count is
+// checked against it below.
 enum class QualityReason : std::uint8_t {
     out_of_physical_range,
     sensor_fault,
@@ -31,6 +32,11 @@ enum class QualityReason : std::uint8_t {
 };
 
 inline constexpr std::size_t quality_reason_count = 10;
+
+// A reason added without updating the count would be silently skipped by iteration.
+static_assert(static_cast<std::size_t>(QualityReason::unknown) + 1 == quality_reason_count);
+// One bit per reason in a std::uint16_t.
+static_assert(quality_reason_count <= 16);
 
 // A set of quality reasons. Each reason is held at most once and iteration follows the
 // vocabulary order, so equal sets always serialize the same way. Callers use the named
