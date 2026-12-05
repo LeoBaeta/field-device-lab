@@ -114,9 +114,9 @@ deterministic and tested.
 
 The device is designed for a substation LAN behind a station firewall, with separate
 management and SCADA interfaces, inside a locked cabinet, and with a target of security
-capability level 2 of ISA/IEC 62443-4-2. The assumptions are listed in the
-[security context](security/security-context.md), and the threats in the
-[threat model](security/threat-model.md).
+capability level 2 of ISA/IEC 62443-4-2 (design intent, not a certification). The
+assumptions are listed in the [security context](security/security-context.md), and
+the threats in the [threat model](security/threat-model.md).
 
 Additional electrical functions are added only when they serve a bounded increment.
 
