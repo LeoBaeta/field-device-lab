@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <optional>
 
 namespace field_device {
@@ -36,7 +37,7 @@ inline constexpr std::size_t quality_reason_count = 10;
 // A reason added without updating the count would be silently skipped by iteration.
 static_assert(static_cast<std::size_t>(QualityReason::unknown) + 1 == quality_reason_count);
 // One bit per reason in a std::uint16_t.
-static_assert(quality_reason_count <= 16);
+static_assert(quality_reason_count <= std::numeric_limits<std::uint16_t>::digits);
 
 // A set of quality reasons. Each reason is held at most once and iteration follows the
 // vocabulary order, so equal sets always serialize the same way. Callers use the named
