@@ -168,6 +168,19 @@ is met.
 Generated Conan metadata, CMake user presets, and build output are placed under
 `build/` or other ignored paths and must not be committed.
 
+## Development workflow
+
+`main` accepts changes only through pull requests whose CI checks pass; pull requests
+are rebase-merged, so each commit builds and passes on its own. A versioned Git hook
+refuses direct pushes to `main` before anything is sent. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Instructions for AI coding assistants are in [CLAUDE.md](CLAUDE.md). To report a
+vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Build-system boundary
 
 - Conan resolves pinned dependencies and generates integration metadata.
