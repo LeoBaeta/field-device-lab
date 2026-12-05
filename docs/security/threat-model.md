@@ -243,6 +243,101 @@ here.
 
 ## 6. Threats
 
+**Order.** Threats to the essential functions (measuring, detecting and recording,
+signalling health) and to the integrity of reported values come first, then access
+control, communication, the platform and the supply chain. The order is by what the
+threat hits, not by score.
+
+**Severity.** Each threat has a CVSS v4.0 base score. CVSS was made for scoring
+vulnerabilities, not design-time threats; here it serves as a consistent severity
+scale. The rules:
+
+- Each threat is scored **as if none of its mitigations existed**, so the score shows
+  how much the mitigations matter.
+- Base metrics only (no threat, environmental or supplemental metrics).
+- Attack vector: **Adjacent** for attacks from the station networks (the device is
+  never routed to the internet), **Physical** for access at the cabinet, **Local** for
+  an attacker already running code on the device, **Network** only for the supply chain.
+- The vulnerable system is the device. The subsequent systems are SCADA and the
+  operators' view of the feeder: false or missing data reaching them counts as low
+  integrity or availability impact there, and data the attacker can forge at will as
+  high.
+- Scores and severities are computed from the vectors (table below) by the Python
+  `cvss` package 3.6, never typed by hand.
+
+**EMB3D.** "none" means the threat is outside what EMB3D describes (a weakness of the
+installation or of a process rather than of the device).
+
+| ID | Element | Threat | STRIDE | EMB3D | Profiles | Severity | Mitigations | Status |
+|---|---|---|---|---|---|---|---|---|
+| T-01 | E-03 | Someone with access to the internal link injects or alters measurement frames, so the device reports false values and raises or hides events while looking healthy. | S, T | TID-106, TID-114 | P-03 | 5.1 Medium | Frames carry a source ID and sequence number (exists); every frame is validated (exists); message authentication with a per-device key on a two-chip link, or memory isolation between cores on one SoC (planned) | partial |
+| T-02 | E-02 | Modified measurement-node firmware, loaded through its debug port or over the internal link, scales or fakes measurements while reporting good quality. | T | TID-113, TID-119 | P-03, P-04 | 5.3 Medium | Measurement-node firmware signed and verified before it runs: by the node's own secure boot on a separate chip, or by the application processor's verified boot when it starts a co-processor core (planned); debug port locked (planned); firmware version and hash reported in device health (planned) | planned |
+| T-03 | E-01 | A person at the cabinet alters the instrument-transformer wiring or injects signals, so the true values never reach the device. | T | none | P-03 | 5.1 Medium | Locked cabinet (environment); validation flags physically impossible values (exists); plausible but false values are beyond what the device can detect | accepted |
+| T-04 | E-04 | Malformed measurement frames (values that are not finite or out of range, bad identifiers) from a faulty or tampered node crash the monitoring application or produce wrong events. | T, D | TID-327 | P-03 | 5.2 Medium | Structural and physical validation of every frame, with quality flags (exists); unit tests and sanitizer builds in CI (exists); fuzzing of the frame decoder once it exists (planned) | partial |
+| T-05 | E-14 | After a crash or compromise of the monitoring application, the health output stays "healthy", so SCADA keeps trusting stale or invalid values. | T, D | TID-222 | P-01, P-03 | 6.9 Medium | Hardware watchdog fed only while the monitoring application makes progress (planned); the health contact drops by default when software stops (planned); defined fail state that flags every value invalid, tested (planned) | planned |
+| T-06 | E-07, E-08 | A flood of traffic on the management or SCADA interface starves the processor, so measurements are processed late or events are lost. | D | TID-404, TID-405 | P-01, P-05 | 7.1 High | Monitoring application scheduled above network services, with resource limits per service (planned); rate limits and a host firewall on both interfaces (planned); missed processing deadlines drop the health output (planned); a test floods each port while checking event detection (planned) | planned |
+| T-07 | E-05 | Filling the event or audit store (an event storm, repeated failed logins) stops recording or crashes the service that writes to it. | D | TID-222 | P-01, P-02 | 7.1 High | Bounded stores on their own partition with a defined policy when full: oldest events overwritten and counted, a full audit store raised as an alarm, measurement never stopped (planned) | planned |
+| T-08 | E-07 | An unauthenticated request on the management interface changes detection thresholds, so sags stop being reported. | T, E | TID-310 | P-01, P-05 | 7.2 High | Every command authenticated and checked against the user's role (planned); configuration changes audited and reported to SCADA as an event (planned) | planned |
+| T-09 | E-08 | An attacker on the SCADA network sends forged reports in the device's name, or alters or replays real ones in transit. | S, T | TID-406, TID-407 | P-01 | 6.3 Medium | Authenticated, integrity-protected sessions with device certificates, following the IEC 62351 approach for the chosen protocol (planned); replay protection within each session (planned) | planned |
+| T-10 | E-15 | A spoofed or manipulated time source shifts the device clock, so event and audit timestamps are wrong and certificate checks fail or pass wrongly. | T | TID-406 | P-01 | 2.3 Low | Authenticated time synchronisation (planned); limits on clock steps, with each step audited (planned); event order kept by sequence numbers and session time, independent of the wall clock (exists) | partial |
+| T-11 | E-09 | Anyone standing at the cabinet uses the local HMI to acknowledge or suppress alarms, or to change settings, without logging in. | S, E | none | P-02, P-03 | 5.2 Medium | The HMI shows status without login; every command needs the same authentication and roles as the management interface, and is audited (planned) | planned |
+| T-12 | E-07 | Default or hard-coded credentials let anyone log in with a privileged role. | S, E | TID-311, TID-328 | P-01, P-04, P-05 | 8.7 High | No default accounts: the first security administrator is created at commissioning (planned); credentials and keys unique per device (planned); a release check that images contain no credentials (planned) | planned |
+| T-13 | E-07 | Weak passwords are guessed by repeated login attempts. | S | TID-314 | P-01, P-05 | 7.7 High | Growing delay and temporary lockout after failed attempts, which never stop measurement (planned); certificate login for engineers (planned); failed logins audited (planned) | planned |
+| T-14 | E-07 | A user acts beyond their role, for example an operator changes thresholds or another user's credentials, because a command misses its role check. | E | TID-312 | P-02 | 7.0 High | One authorization check in front of every command, deny by default (planned); a test for every role and command pair (planned) | planned |
+| T-15 | E-07 | A user denies an action (acknowledging an alarm, changing a setting) because commands are not tied to an individual account and a trusted time. | R | none | P-02 | 5.1 Medium | Individual accounts only, no shared logins (planned); every command recorded with user, role, time and result (planned) | planned |
+| T-16 | E-05 | Audit records are deleted or altered to hide what someone did. | R, T | TID-225 | P-01, P-02 | 6.8 Medium | Append-only audit store that no role can edit; the security auditor role only reads (planned); records forwarded to the environment's event collector (planned); records chained by hash so gaps show (planned) | planned |
+| T-17 | E-05 | Logs or audit records contain passwords, keys or session tokens that anyone who reads the logs can reuse. | I | TID-226 | P-02 | 6.9 Medium | Secrets are never logged; a test checks log output for them (planned) | planned |
+| T-18 | E-08 | A malformed protocol message exploits a memory-safety bug in a parser of the SCADA or management interface and runs code in that service. | T, E | TID-202, TID-327 | P-01, P-05 | 7.7 High | Strict compiler warnings, clang-tidy and cppcheck gates, and sanitizer test runs in CI (exists); fuzzing of every network parser (planned); parsers in a separate least-privileged process (planned) | partial |
+| T-19 | E-08 | Weak certificate checks (any certificate accepted, revocation ignored) let an attacker pose as SCADA or as an engineer. | S | TID-316 | P-01 | 7.6 High | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned) | planned |
+| T-20 | E-07 | Credentials, configuration or measurements sent in clear text are read on the network. | I | TID-408 | P-01 | 6.0 Medium | Management only over encrypted, authenticated channels, with no clear-text management protocol (planned); SCADA traffic protected as in T-09 (planned) | planned |
+| T-21 | E-07 | If the management interface is a web application, session hijacking, cross-site request forgery or script injection lets an attacker act as a logged-in engineer. | S, T, E | TID-319, TID-321, TID-322 | P-01 | 7.3 High | The interface style is not decided; a command-line interface over an authenticated channel avoids this class (planned); if it is web, standard session, request-forgery and output-encoding protections (planned) | planned |
+| T-22 | E-11 | An attacker who controls one network service gains root through a kernel bug, a misconfiguration or tools left in the image, and then controls the whole device. | E | TID-204, TID-205, TID-219 | P-01, P-05 | 8.5 High | Each service runs as its own user with only the capabilities it needs and a restricted view of the filesystem (planned); production image without shell login, compilers or debuggers (planned); kernel kept updated (planned) | planned |
+| T-23 | E-11 | A modified bootloader, kernel or root filesystem written to the storage boots, giving persistent control. | T | TID-111, TID-201 | P-03, P-04 | 7.0 High | Verified boot from a hardware root of trust: a signed bootloader checked by the boot ROM, a signed kernel and an integrity-checked root filesystem (planned); boot only from internal storage (planned); some two-chip prototype boards cannot anchor this in hardware (see section 8) | planned |
+| T-24 | E-13 | An open JTAG/SWD port or serial console gives memory access or a root shell. | E, I | TID-116, TID-119, TID-224 | P-03 | 7.0 High | Debug ports locked in production, permanently or behind authenticated debug (planned); no serial console without login (planned); enclosure opening detected and audited (planned) | planned |
+| T-25 | E-12 | Private keys or credentials are read from removed or dumped storage, letting the attacker act as the device or as an operator. | I, S | TID-108, TID-115, TID-214 | P-03 | 6.7 Medium | Device key kept in hardware: a secure element, a TPM, or a key store wrapped by the SoC's hardware-unique key (planned); secrets encrypted at rest (planned); unique keys per device, so one stolen device exposes only itself (planned) | planned |
+| T-26 | E-10 | An unsigned or wrongly verified update package is installed on either processor. | T, E | TID-211, TID-213 | P-01, P-03, P-04 | 8.6 High | Update packages signed with keys kept offline in hardware, and the signature checked before anything is written (planned); only the security administrator role may start an update, and every update is audited (planned) | planned |
+| T-27 | E-10 | An older version, correctly signed but vulnerable, is installed to reopen a fixed hole. | T | TID-216 | P-02, P-03 | 7.3 High | Anti-rollback: a security version in the signed metadata, checked against a counter the attacker cannot lower (planned) | planned |
+| T-28 | E-10 | An update interrupted by power loss, or a bad image, leaves the device unable to boot or without its essential functions. | D | TID-217 | P-01, P-02 | 6.8 Medium | Two system partitions with automatic fallback when the new one fails its health check (planned); tested by cutting power during updates (planned) | planned |
+| T-29 | E-16 | A compromised dependency, CI action or build step puts malicious code into released images. | T | TID-301 | P-04 | 9.2 Critical | Dependencies pinned by version and CI actions by commit (exists); Dependabot updates for the CI actions (exists); protected main branch with required checks (exists); software bill of materials and vulnerability monitoring (planned); signed, reproducible releases (planned) | partial |
+| T-30 | E-16 | A vulnerability published in a dependency stays exploitable in installed devices, because nobody notices it or no update reaches them. | T, E | TID-210 | P-01, P-05 | 7.7 High | Vulnerability reporting policy (exists, `SECURITY.md`); dependency register with vulnerability monitoring (planned); the update mechanism of T-26 to T-28 (planned) | partial |
+
+### CVSS vectors
+
+| ID | Element | CVSS v4.0 base vector | Score |
+|---|---|---|---|
+| T-01 | E-03 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:L/SA:N` | 5.1 Medium |
+| T-02 | E-02 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:H/SC:N/SI:L/SA:N` | 5.3 Medium |
+| T-03 | E-01 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:L/SA:N` | 5.1 Medium |
+| T-04 | E-04 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:H/SC:N/SI:N/SA:L` | 5.2 Medium |
+| T-05 | E-14 | `CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:H/SC:N/SI:L/SA:L` | 6.9 Medium |
+| T-06 | E-07, E-08 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L` | 7.1 High |
+| T-07 | E-05 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:H/SC:N/SI:N/SA:N` | 7.1 High |
+| T-08 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.2 High |
+| T-09 | E-08 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:H/SA:N` | 6.3 Medium |
+| T-10 | E-15 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:L/SC:N/SI:L/SA:N` | 2.3 Low |
+| T-11 | E-09 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 5.2 Medium |
+| T-12 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 8.7 High |
+| T-13 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.7 High |
+| T-14 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.0 High |
+| T-15 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N` | 5.1 Medium |
+| T-16 | E-05 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N` | 6.8 Medium |
+| T-17 | E-05 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | 6.9 Medium |
+| T-18 | E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.7 High |
+| T-19 | E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:L/SA:N` | 7.6 High |
+| T-20 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | 6.0 Medium |
+| T-21 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:A/VC:H/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.3 High |
+| T-22 | E-11 | `CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 8.5 High |
+| T-23 | E-11 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.0 High |
+| T-24 | E-13 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:N` | 7.0 High |
+| T-25 | E-12 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:H/SA:N` | 6.7 Medium |
+| T-26 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 8.6 High |
+| T-27 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.3 High |
+| T-28 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L` | 6.8 Medium |
+| T-29 | E-16 | `CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 9.2 Critical |
+| T-30 | E-16 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.7 High |
+
+**Summary.** 30 threats. By severity: Critical 1, High 15, Medium 13, Low 1. By STRIDE category (a threat may have several): Spoofing 8, Tampering 16, Repudiation 2, Information disclosure 4, Denial of service 5, Elevation of privilege 10.
+
 ## 7. Third-party dependencies
 
 ## 8. Assumptions and residual risk
