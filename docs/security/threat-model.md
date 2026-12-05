@@ -340,6 +340,75 @@ installation or of a process rather than of the device).
 
 ## 7. Third-party dependencies
 
+Third-party code that reaches the device or the build. Each one is part of the attack
+surface of T-29 and T-30.
+
+**Today**
+
+| Dependency | Version | Used for | Reaches the device | How it is watched |
+|---|---|---|---|---|
+| nlohmann_json | 3.12.0 (pinned in `conanfile.py`) | diagnostic JSON output of `grid-monitor` | yes | upstream advisories, checked by hand for now |
+| GoogleTest | 1.17.0 (pinned in `conanfile.py`) | unit tests | no (test only) | upstream advisories |
+| GCC 13, Clang 18, CMake, Ninja | Ubuntu 24.04 packages | compiling and building | the code they produce | distribution security updates |
+| Conan | 2.31.2 (pinned in CI) | fetching and building the dependencies above | no | release notes on version updates |
+| clang-tidy 18, cppcheck 2.13 | Ubuntu 24.04 packages | static-analysis gate in CI | no | distribution security updates |
+| GitHub Actions: `actions/checkout`, `actions/cache` | pinned to commit hashes (v7.0.1, v6.1.0) | CI | no, but they run with access to the source | Dependabot version updates |
+
+**Planned (chosen when the part is built)**
+
+| Dependency | Choice open between | Reaches the device |
+|---|---|---|
+| Embedded Linux build | Yocto Project layers (core, BSP layer for the chosen board) | yes: the whole operating system |
+| Measurement-node firmware base | an RTOS such as Zephyr or FreeRTOS | yes |
+| TLS and cryptography | a maintained TLS library with a validated algorithm set | yes |
+| Protocol stacks | IEC 60870-5-104 and IEC 61850 libraries | yes |
+| Bootloader | the board's verified-boot chain (for example U-Boot with signed images) | yes |
+
+When the first planned dependency lands, a dependency register replaces these tables:
+every component with its version, licence, source and known vulnerabilities, and a
+software bill of materials for each release.
+
 ## 8. Assumptions and residual risk
 
+**Assumptions.** The model relies on the [security context](security-context.md): the
+station firewall and network segmentation, the locked cabinet, the environment's time
+source, certificate authority and event collector, and the operator's account
+management. If any of these is missing in a real installation, the threats that rely
+on it (mainly T-09, T-10, T-19 and everything with Adjacent access) become more likely.
+
+**Residual risk.** What remains even when every planned mitigation exists:
+
+- **Measurement wiring (T-03).** Accepted. The device cannot tell a plausible false
+  signal from a real one; the cabinet lock is the control.
+- **Hardware without a root of trust.** Verified boot, key storage and firmware checks
+  (T-02, T-23, T-25) are only as strong as the hardware under them. A prototype board
+  with no boot-ROM signature check or key store gets software-only versions of these
+  mitigations, and this document says so for each board when the hardware is chosen.
+- **Trusted administrators.** A security administrator (P-02 at the highest role) can
+  do harm with legitimate commands. Audit records forwarded off the device make it
+  visible afterwards; nothing makes it impossible.
+- **Not modelled in this version.** Side-channel and fault-injection attacks on the
+  hardware (EMB3D hardware threats such as TID-101, TID-102 and TID-105), theft or
+  destruction of the device, and attacks on the SCADA system itself. They are beyond
+  the security level target or outside the device.
+- **Educational project.** Vulnerability handling follows [SECURITY.md](../../SECURITY.md)
+  on a best-effort basis; there is no round-the-clock response.
+
 ## 9. Review
+
+The model is reviewed at least once a year, and whenever one of these happens:
+
+- a new interface or entry point is built (management interface, SCADA protocol, local
+  HMI, update mechanism);
+- a trust boundary moves, for example the measurement node and application processor
+  move onto one chip, or a service gains new privileges;
+- the hardware is chosen or changes (the model is then specialised for it);
+- a vulnerability or test result shows a threat was missed or misjudged;
+- a framework version used here changes (ATT&CK, EMB3D, CVSS): every ID is re-checked.
+
+A review updates the status marks, adds threats with new IDs, marks threats that no
+longer apply as withdrawn, and adds a row below.
+
+| Version | Date | Change |
+|---|---|---|
+| 0 | 2026-12-05 | First version: intended device, hardware-neutral; ATT&CK for ICS v20.1, EMB3D 2.0.x, CVSS v4.0 |
