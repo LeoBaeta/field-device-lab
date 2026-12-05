@@ -1,0 +1,11 @@
+# Host profile for native GCC Release builds and tests.
+# Same as gcc-debug apart from the build type; dependencies are built in Release too.
+include(default)
+
+[settings]
+build_type=Release
+compiler=gcc
+compiler.cppstd=20
+
+[conf]
+tools.cmake.cmaketoolchain:generator=Ninja

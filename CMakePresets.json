@@ -7,33 +7,94 @@
   },
   "configurePresets": [
     {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
       "name": "gcc-debug",
       "displayName": "GCC Debug",
-      "generator": "Ninja",
+      "description": "Everyday development build. Needs: conan install with conan/profiles/gcc-debug.",
+      "inherits": "base",
       "binaryDir": "${sourceDir}/build/Debug",
       "toolchainFile": "${sourceDir}/build/Debug/generators/conan_toolchain.cmake",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gcc-release",
+      "displayName": "GCC Release",
+      "description": "Optimized build (-O3, NDEBUG), warnings as errors. Needs: conan install with conan/profiles/gcc-release.",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build/Release",
+      "toolchainFile": "${sourceDir}/build/Release/generators/conan_toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "FIELD_DEVICE_WARNINGS_AS_ERRORS": true
+      }
+    },
+    {
+      "name": "gcc-asan",
+      "displayName": "GCC Debug + AddressSanitizer + UBSan",
+      "description": "Memory errors, leaks and undefined behaviour; warnings as errors. Reuses the gcc-debug Conan install.",
+      "inherits": "gcc-debug",
+      "binaryDir": "${sourceDir}/build/asan",
+      "cacheVariables": {
+        "FIELD_DEVICE_SANITIZERS": "address,undefined",
+        "FIELD_DEVICE_WARNINGS_AS_ERRORS": true
+      }
+    },
+    {
+      "name": "gcc-tsan",
+      "displayName": "GCC Debug + ThreadSanitizer",
+      "description": "Data races; warnings as errors. Reuses the gcc-debug Conan install. Run its tests under setarch -R (see README).",
+      "inherits": "gcc-debug",
+      "binaryDir": "${sourceDir}/build/tsan",
+      "cacheVariables": {
+        "FIELD_DEVICE_SANITIZERS": "thread",
+        "FIELD_DEVICE_WARNINGS_AS_ERRORS": true
       }
     }
   ],
   "buildPresets": [
-    {
-      "name": "gcc-debug",
-      "configurePreset": "gcc-debug"
-    }
+    { "name": "gcc-debug", "configurePreset": "gcc-debug" },
+    { "name": "gcc-release", "configurePreset": "gcc-release" },
+    { "name": "gcc-asan", "configurePreset": "gcc-asan" },
+    { "name": "gcc-tsan", "configurePreset": "gcc-tsan" }
   ],
   "testPresets": [
     {
-      "name": "gcc-debug",
-      "configurePreset": "gcc-debug",
+      "name": "base",
+      "hidden": true,
       "output": {
         "outputOnFailure": true
       },
       "execution": {
         "noTestsAction": "error",
         "stopOnFailure": true
+      }
+    },
+    { "name": "gcc-debug", "inherits": "base", "configurePreset": "gcc-debug" },
+    { "name": "gcc-release", "inherits": "base", "configurePreset": "gcc-release" },
+    {
+      "name": "gcc-asan",
+      "inherits": "base",
+      "configurePreset": "gcc-asan",
+      "environment": {
+        "ASAN_OPTIONS": "detect_stack_use_after_return=1:strict_string_checks=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1"
+      }
+    },
+    {
+      "name": "gcc-tsan",
+      "inherits": "base",
+      "configurePreset": "gcc-tsan",
+      "environment": {
+        "TSAN_OPTIONS": "second_deadlock_stack=1"
       }
     }
   ]
