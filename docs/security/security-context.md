@@ -1,0 +1,70 @@
+# Security context
+
+The environment the device is designed for, and the assumptions its security rests on.
+The [threat model](threat-model.md) and later security guidelines build on this page.
+It plays the role of the product security context in ISA/IEC 62443-4-1 (practice 2,
+requirement SR-1).
+
+The device is fictional and educational (see the [product concept](../product-concept.md)).
+This page describes design intent, not a deployed or certified product.
+
+## Deployment
+
+- The device is installed at a distribution-feeder bay of a substation and sits on the
+  substation LAN, behind a station firewall. It is never exposed directly to the
+  internet.
+- It has two network interfaces with separate rules:
+  - **management:** engineering and security administration (configuration, users and
+    roles, updates, audit retrieval);
+  - **SCADA and telemetry:** measurements, events and device health sent to the station
+    or control-centre system.
+- Remote access from outside the substation, if the operator allows it at all, ends at
+  the operator's own remote-access service, never at the device.
+- Internally the device has a **measurement node** (real-time acquisition) and an
+  **application processor** (Linux, the monitoring service and the platform services),
+  joined by an **internal link**. Whether these are two chips or two cores of one
+  system-on-chip is left open; the threat model notes where the difference matters.
+
+## Physical security assumed
+
+- The device is in a locked substation cabinet. Physical access is possible for an
+  insider or an intruder, so it is a threat to defend against, not something assumed
+  away.
+- Debug ports are locked in production, and opening the enclosure is detected and
+  recorded.
+- Measurement inputs come from instrument transformers through wiring inside the
+  cabinet.
+
+## What the environment provides
+
+- A **time source** for timestamps of events and audit records.
+- A **certificate authority** that issues operator and device certificates.
+- A **collector for security events** (the device forwards its audit and security
+  events there).
+- Network segmentation and the station firewall rules.
+- Accounts for people are managed by the operator's processes: who joins, changes role
+  or leaves.
+
+## What the device does not do
+
+- It runs no downloadable scripts, plugins or user programs.
+- It has no wireless interface.
+- It does not issue protection or control commands: it measures, detects, records and
+  reports. It never trips a breaker.
+- It is not directly reachable from the internet and offers no cloud connection.
+
+## Essential functions
+
+The device's essential functions are measuring the feeder, detecting and recording
+events, and signalling its own health. Security features must not stop them, and when
+normal operation cannot be kept the device enters its defined fail state. Both are
+described in the [product concept](../product-concept.md#essential-functions-and-fail-state).
+
+## Security level target
+
+The target is security capability level 2 (SL-C 2) of ISA/IEC 62443-4-2, with selected
+level 3 enhancements where the hardware supports them. In plain terms, level 2 is
+meant to hold against a deliberate attacker who has ordinary tools, little funding and
+general IT knowledge; level 3 against one with advanced tools, some funding and
+knowledge specific to industrial control systems. This is a design target, not a claim
+of conformance or certification.

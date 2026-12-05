@@ -112,22 +112,13 @@ deterministic and tested.
 
 ## Security context
 
-The intended deployment, which the threat model and security guidelines build on:
+The device is designed for a substation LAN behind a station firewall, with separate
+management and SCADA interfaces, inside a locked cabinet, and with a target of security
+capability level 2 of ISA/IEC 62443-4-2. The assumptions are listed in the
+[security context](security/security-context.md), and the threats in the
+[threat model](security/threat-model.md).
 
-- The device sits on a substation LAN, behind a station firewall, and is never
-  exposed directly to the internet.
-- It has two network interfaces with separate rules: one for management (engineering
-  and security administration) and one for SCADA and telemetry.
-- It is installed in a locked substation cabinet. Physical access is possible for an
-  insider or intruder, so debug ports are locked and enclosure opening is detected.
-- The environment provides a time source, a certificate authority for operator and
-  device certificates, and a collector for security events.
-- The device runs no downloadable scripts or plugins and has no wireless interface.
-
-The target is security capability level 2 of ISA/IEC 62443-4-2, with selected level 3
-enhancements where the hardware supports them. This describes design intent, not a
-certification. Additional electrical functions are added only when
-they serve a bounded increment.
+Additional electrical functions are added only when they serve a bounded increment.
 
 ## Fictional deployment
 

@@ -12,6 +12,9 @@ equipment, production control equipment, or a standards-conformant utility produ
 See the [product concept](docs/product-concept.md) and
 [development roadmap](docs/development-roadmap.md) for the intended scope and
 milestones.
+The [security context](docs/security/security-context.md) and
+[threat model](docs/security/threat-model.md) describe what the device is designed to
+defend against.
 
 ## Prerequisites
 

@@ -49,4 +49,8 @@ Out of scope: vulnerabilities in third-party dependencies (report them upstream;
 note here that the project is affected is welcome), and findings that depend on using
 the simulator as real equipment.
 
+The intended deployment and its threats are described in the
+[security context](docs/security/security-context.md) and the
+[threat model](docs/security/threat-model.md).
+
 Good-faith research that follows this policy will not be treated as hostile.
