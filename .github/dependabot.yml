@@ -1,0 +1,17 @@
+# Dependabot version updates: a weekly pull request when an action used by the
+# workflows has a new release. Actions are pinned to commit SHAs; Dependabot updates
+# the SHA and the version comment together. Conan dependencies are not a Dependabot
+# ecosystem and are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request for all action updates of the week.
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope
