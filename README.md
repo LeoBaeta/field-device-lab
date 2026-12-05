@@ -77,6 +77,11 @@ ctest --preset gcc-debug
 | `gcc-release` | Release (`-O3`, `NDEBUG`), warnings as errors | `-pr:h conan/profiles/gcc-release` |
 | `gcc-asan` | Debug with AddressSanitizer and UBSan, warnings as errors | reuses `gcc-debug` |
 | `gcc-tsan` | Debug with ThreadSanitizer, warnings as errors | reuses `gcc-debug` |
+| `clang-debug` | Clang Debug with libstdc++, warnings as errors | `-pr:h conan/profiles/clang-debug` |
+| `clang-asan` | Clang Debug with AddressSanitizer and UBSan | reuses `clang-debug` |
+| `clang-tsan` | Clang Debug with ThreadSanitizer | reuses `clang-debug` |
+
+Clang builds live under `build/clang/` so they never share a tree with GCC builds.
 
 Each preset has the same name for configure, build and test:
 
@@ -91,7 +96,8 @@ Sanitizer findings are fatal (`-fno-sanitize-recover=all`), so a report fails th
 that triggered it instead of only printing a warning. The option behind the sanitizer
 presets is `FIELD_DEVICE_SANITIZERS`, a comma list passed to `-fsanitize=`.
 
-ThreadSanitizer in GCC 13 does not start on kernels with high address-randomisation
+ThreadSanitizer in GCC 13 (not Clang 18, whose runtime re-executes itself with address
+randomisation disabled) does not start on kernels with high address-randomisation
 entropy (`FATAL: ThreadSanitizer: unexpected memory mapping`), which includes recent
 Ubuntu kernels. Run its tests with address randomisation turned off for that command:
 
