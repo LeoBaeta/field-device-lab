@@ -52,57 +52,60 @@ refer to these IDs.
 
 ## 2. System overview
 
-Data flows and trust boundaries of the intended device. Dashed boxes labelled B-xx
-are trust boundaries (B-04 is the internal link itself); everything a boundary encloses trusts the rest of that box more than
-anything outside it.
+Data flows and trust boundaries of the intended device. Dashed boxes labelled B-xx are
+trust boundaries (B-04 is the internal link itself); everything a boundary encloses
+trusts the rest of that box more than anything outside it. The two boxes inside the
+cabinet are the application processor: its network-facing services (B-05) and its
+core.
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"subGraphTitleMargin": {"top": 6, "bottom": 12}}}}%%
+flowchart TB
     subgraph B01["B-01 station management network"]
         ENG["Engineering workstation"]
         ENV["E-15 environment services<br/>time · CA · event collector"]
     end
-    subgraph B02["B-02 station SCADA network"]
-        SCADA["Station / control-centre SCADA"]
-    end
     subgraph B06["B-06 supply chain"]
         PIPE["E-16 build and release pipeline<br/>source · dependencies · CI"]
     end
-    subgraph B03["B-03 cabinet and enclosure"]
+    subgraph B02["B-02 station SCADA network"]
+        SCADA["Station / control-centre SCADA"]
+    end
+    subgraph B03["B-03 cabinet and enclosure: physical access"]
         IN["E-01 measurement input<br/>VT/CT wiring"]
         MN["E-02 measurement node<br/>and its firmware"]
         HMI["E-09 local HMI"]
         DBG["E-13 debug ports"]
         HEALTH["E-14 health output"]
-        subgraph AP["Application processor · E-11 boot chain and OS"]
-            subgraph B05["B-05 network-facing services"]
-                MGMT["E-07 management interface"]
-                SCADAIF["E-08 SCADA/telemetry interface"]
-                UPD["E-10 update mechanism"]
-            end
+        subgraph B05["B-05 network-facing services<br/>application processor"]
+            MGMT["E-07 management interface"]
+            UPD["E-10 update mechanism"]
+            SCADAIF["E-08 SCADA/telemetry interface"]
+        end
+        subgraph CORE["Application processor core<br/>E-11 boot chain and OS"]
+            CFG[("E-06 configuration store")]
             APP["E-04 monitoring application"]
             STORE[("E-05 event and audit store")]
-            CFG[("E-06 configuration store")]
             KEYS[("E-12 keys and certificates")]
         end
     end
-    IN -- "secondary V and I" --> MN
-    MN -- "E-03 internal link · B-04<br/>measurement frames" --> APP
-    APP -- "events" --> STORE
-    CFG -- "thresholds" --> APP
-    APP -- "health" --> HEALTH
-    APP -- "measurements · events" --> SCADAIF
-    SCADAIF -- "reports" --> SCADA
     ENG -- "commands · login" --> MGMT
+    ENV -- "time · certificates" --> MGMT
+    PIPE -- "signed images" --> UPD
+    SCADAIF -- "reports" --> SCADA
     MGMT -- "settings · users" --> CFG
     MGMT -- "audit records" --> STORE
     STORE -- "security events" --> ENV
-    ENV -- "time · certificates" --> MGMT
+    CFG -- "thresholds" --> APP
+    APP -- "events" --> STORE
+    APP -- "measurements · events" --> SCADAIF
+    APP -- "health" --> HEALTH
+    IN -- "secondary V and I" --> MN
+    MN -- "E-03 internal link · B-04<br/>measurement frames" --> APP
     HMI -- "view · acknowledge" --> APP
-    PIPE -- "signed images" --> UPD
     UPD -- "new firmware" --> MN
     DBG -. "bench only" .-> MN
-    DBG -. "bench only" .-> AP
+    DBG -. "bench only" .-> CORE
     classDef boundary stroke-dasharray:5 5
     class B01,B02,B03,B05,B06 boundary
 ```
