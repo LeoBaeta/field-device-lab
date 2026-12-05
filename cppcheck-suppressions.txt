@@ -1,0 +1,12 @@
+# cppcheck suppressions: one ID (optionally :path[:line]) per line, each with a reason.
+# Single findings are suppressed inline instead (// cppcheck-suppress <id>, reason).
+
+# cppcheck reads std.cfg instead of the standard headers, so it reports them missing.
+missingIncludeSystem
+
+# Style suggestion to replace raw loops with algorithms. A loop is not a defect; the
+# project uses ranges algorithms where they read better.
+useStlAlgorithm
+
+# Dependency headers are not ours to analyse.
+*:*/.conan2/*

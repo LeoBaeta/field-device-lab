@@ -1,0 +1,13 @@
+# Tests: the root configuration, minus checks that GoogleTest macros trigger falsely.
+#   bugprone-unchecked-optional-access     does not know ASSERT_TRUE(x.has_value())
+#                                          returns from the test when it fails.
+#   readability-function-cognitive-complexity
+#                                          EXPECT_/ASSERT_ macros expand to branches
+#                                          and inflate the score.
+#   *-magic-numbers                        expected values are literal on purpose.
+InheritParentConfig: true
+Checks: >
+  -bugprone-unchecked-optional-access,
+  -readability-function-cognitive-complexity,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers

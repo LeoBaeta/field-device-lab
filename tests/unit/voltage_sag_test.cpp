@@ -121,7 +121,10 @@ TEST(VoltageSagDetector, RejectsRecoveryThresholdNotAboveDetectionThreshold)
         .recovery_threshold = VoltsRms{59.76},
     };
 
+    // The temporaries are built on purpose: constructing one is what must throw.
+    // cppcheck-suppress unusedScopedObject
     EXPECT_THROW(VoltageSagDetector{equal}, std::invalid_argument);
+    // cppcheck-suppress unusedScopedObject
     EXPECT_THROW(VoltageSagDetector{reversed}, std::invalid_argument);
 }
 

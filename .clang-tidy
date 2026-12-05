@@ -1,0 +1,43 @@
+# clang-tidy configuration: the checks CI enforces (any finding fails the build).
+#
+# Start from the broad groups, then switch off, with a reason, the checks that are
+# noise or a style choice for this codebase. Review a check before enabling or
+# disabling it; the tool version is pinned in CI so the rule set stays stable.
+#
+# Disabled, and why:
+#   bugprone-easily-swappable-parameters   flags every pair of same-typed parameters
+#                                          (out/err streams); covered by tests instead.
+#   cert-dcl21-cpp                         postfix ++ returning const blocks move
+#                                          semantics; the rule was withdrawn from CERT.
+#   misc-include-cleaner                   include-what-you-use; too noisy with
+#                                          GoogleTest and nlohmann/json for now.
+#   misc-non-private-member-variables-in-classes
+#                                          value types here are aggregates with public
+#                                          members by design.
+#   modernize-use-trailing-return-type     style only.
+#   performance-enum-size                  host build; enums are not stored in bulk.
+#                                          Revisit for a microcontroller target.
+#   readability-redundant-member-init      a {} on a member lets designated initializers
+#                                          omit it without -Wmissing-field-initializers.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -bugprone-easily-swappable-parameters,
+  -cert-dcl21-cpp,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -modernize-use-trailing-return-type,
+  -performance-enum-size,
+  -readability-redundant-member-init
+WarningsAsErrors: '*'
+# Report findings in the project's own headers. Dependency headers are system headers
+# (-isystem) and stay silent.
+HeaderFilterRegex: '.*/(include/field_device|app)/.*'
