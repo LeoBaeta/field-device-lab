@@ -18,7 +18,9 @@ target_link_libraries(field-device-unit-tests
 
 field_device_apply_warnings(field-device-unit-tests)
 
-gtest_discover_tests(field-device-unit-tests)
+# Ask the binary for its test list when CTest runs, not right after linking: a
+# cross-compiled or sanitized binary may not run on the build machine without help.
+gtest_discover_tests(field-device-unit-tests DISCOVERY_MODE PRE_TEST)
 
 # Process-level tests: run the real binary (docs/specs/v1-executable-contract.md).
 set(grid_monitor_check "${CMAKE_CURRENT_SOURCE_DIR}/integration/run_grid_monitor.cmake")
