@@ -1,5 +1,7 @@
 # Field Device Lab
 
+[![CI](https://github.com/LeoBaeta/field-device-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LeoBaeta/field-device-lab/actions/workflows/ci.yml)
+
 Field Device Lab is an educational C++ simulation of a fictional three-phase
 distribution-feeder monitoring device. It begins as a deterministic host application
 and may later expand into RTOS, embedded Linux, HMI, and utility-protocol experiments.
@@ -107,6 +109,15 @@ setarch "$(uname -m)" -R ctest --preset gcc-tsan
 
 Alternatively, an administrator can lower the entropy for the whole machine with
 `sudo sysctl vm.mmap_rnd_bits=28`.
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests the strict
+presets on every push and pull request to `main`: `gcc-release`, `gcc-asan`, `gcc-tsan`
+(under `setarch`, as above), `clang-debug` and `clang-tsan`. Each job runs the same
+Conan install and preset commands as a local build, on Ubuntu 24.04 (GCC 13, Clang 18),
+with the Conan package cache kept between runs. The workflow has a read-only token and
+pins third-party actions to commit SHAs.
 
 The current checkpoint builds the `field_device_core` library (domain types, the
 per-phase voltage-sag detector and the built-in scenario), the `grid-monitor`

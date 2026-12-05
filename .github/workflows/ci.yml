@@ -1,0 +1,90 @@
+# Build and test every strict preset on each push and pull request to main.
+#
+# Each job runs the same commands as a local build (see README "Build"): a Conan install
+# with the committed host profile, then configure, build and test through CMake presets.
+# gcc-debug is left out: it is the forgiving everyday preset (warnings stay warnings).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only token: the workflow only needs to clone the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CONAN_VERSION: "2.31.2"
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.preset }}
+    # Ubuntu 24.04 ships GCC 13 and Clang 18, the compilers the profiles expect.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: gcc-release
+            profile: gcc-release
+          # Sanitizer presets reuse the Debug Conan install of their compiler.
+          - preset: gcc-asan
+            profile: gcc-debug
+          - preset: gcc-tsan
+            profile: gcc-debug
+            # GCC 13's TSan runtime cannot start with high mmap_rnd_bits (see README).
+            test-wrapper: setarch "$(uname -m)" -R
+          - preset: clang-debug
+            profile: clang-debug
+          - preset: clang-tsan
+            profile: clang-debug
+
+    steps:
+      # Third-party actions are pinned to a full commit SHA, not a movable tag.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Ninja and Conan
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ninja-build
+          pipx install "conan==${CONAN_VERSION}"
+
+      - name: Show tool versions
+        run: |
+          cmake --version
+          ninja --version
+          conan --version
+          gcc --version
+          clang --version
+
+      - name: Restore the Conan package cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.conan2/p
+          key: conan-${{ runner.os }}-${{ matrix.profile }}-${{ env.CONAN_VERSION }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+
+      - name: Install dependencies
+        run: |
+          conan profile detect --force
+          conan install . --build=missing -pr:h "conan/profiles/${{ matrix.profile }}"
+
+      - name: Configure
+        run: cmake --preset "${{ matrix.preset }}"
+
+      - name: Build
+        run: cmake --build --preset "${{ matrix.preset }}"
+
+      - name: Test
+        run: ${{ matrix.test-wrapper }} ctest --preset "${{ matrix.preset }}"
