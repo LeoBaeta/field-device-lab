@@ -11,15 +11,15 @@
 namespace field_device {
 
 struct VoltsRms {
-    double value;
+    double value{0.0};
 };
 
 struct AmperesRms {
-    double value;
+    double value{0.0};
 };
 
 struct Hertz {
-    double value;
+    double value{0.0};
 };
 
 enum class Phase {
@@ -52,7 +52,7 @@ struct FrameIdentity {
 
 // Source-monotonic time since the start of the source session (ADR 0001).
 struct MeasurementTime {
-    std::chrono::nanoseconds since_session_start;
+    std::chrono::nanoseconds since_session_start{0};
 };
 
 struct PhaseMeasurement {

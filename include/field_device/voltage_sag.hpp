@@ -20,8 +20,8 @@ enum class EventTransitionKind {
 };
 
 struct VoltageSagTransition {
-    Phase phase;
-    EventTransitionKind kind;
+    Phase phase{Phase::a};
+    EventTransitionKind kind{EventTransitionKind::started};
     MeasurementTime time;
     VoltsRms observed_voltage;
     std::optional<std::chrono::nanoseconds> duration;
