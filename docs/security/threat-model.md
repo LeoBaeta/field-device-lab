@@ -157,6 +157,90 @@ What needs protecting, and the property that matters most for each.
 
 ## 5. Attacker profiles
 
+Who might attack the device, from where, and how. The capability column relates each
+profile to the security level target in the [security context](security-context.md#security-level-target):
+profiles P-01, P-02, P-03 and P-05 are what level 2 is meant to hold against; a
+determined, well-funded version of P-01 or P-04 is level 3 and beyond.
+
+| ID | Profile | Access | Capability | Motivation | Enters through |
+|---|---|---|---|---|---|
+| P-01 | Remote attacker who has reached the station network, for example through the corporate network or a compromised remote-access path | network, no credentials at first | moderate: public exploits, ICS protocol knowledge | disruption, misleading operators, a foothold for wider attacks | B-01, B-02 |
+| P-02 | Insider with valid credentials (engineer or operator), malicious or careless | management interface and HMI with a legitimate role | knows the device and the process | grievance, covering a mistake, convenience | B-01, B-03 |
+| P-03 | Person at the cabinet: an intruder, or an insider who has the key | physical: debug ports, storage, wiring, HMI | low to moderate: bench tools, published hardware techniques | theft of keys, planting persistent access, tampering | B-03, B-04 |
+| P-04 | Supply-chain attacker | a dependency, a CI action, the build or release process | high: patient, targets many devices at once | access to every device that installs the code | B-06 |
+| P-05 | Untargeted malware spreading on the station LAN | network, opportunistic | automated: scans, default passwords, known exploits | ransom or destruction; the device is collateral | B-01, B-02 |
+
+### Techniques per profile (ATT&CK for ICS v20.1)
+
+Each profile lists the techniques it would most likely use against this device. Where a
+technique belongs to several tactics, the tactic shown is the one that fits its use
+here.
+
+**P-01 remote attacker on the station network**
+
+| Technique | Tactic | Against |
+|---|---|---|
+| T0846.001 Port Scan | Discovery | E-07, E-08 |
+| T0888 Remote System Information Discovery | Discovery | E-07, E-08 |
+| T0842 Network Sniffing | Discovery | E-07, E-08 |
+| T0866 Exploitation of Remote Services | Initial Access | E-07, E-08 |
+| T0886 Remote Services | Initial Access | E-07 |
+| T1694.001 Default Credentials | Lateral Movement | E-07 |
+| T0830 Adversary-in-the-Middle | Collection | E-08, E-15 |
+| T0836 Modify Parameter | Impair Process Control | E-06 |
+| T1692.002 Reporting Message | Impair Process Control | E-08 |
+| T0814 Denial of Service | Inhibit Response Function | E-04, E-07, E-08 |
+| T0832 Manipulation of View | Impact | E-08 |
+| T0815 Denial of View | Impact | E-08 |
+| T0882 Theft of Operational Information | Impact | E-05 |
+
+**P-02 insider with valid credentials**
+
+| Technique | Tactic | Against |
+|---|---|---|
+| T0859 Valid Accounts | Persistence | E-07, E-09 |
+| T0836 Modify Parameter | Impair Process Control | E-06 |
+| T0838 Modify Alarm Settings | Inhibit Response Function | E-06 |
+| T0878 Alarm Suppression | Inhibit Response Function | E-09 |
+| T0892 Change Credential | Inhibit Response Function | E-07 |
+| T0816 Device Restart/Shutdown | Inhibit Response Function | E-07, E-10 |
+| T0872 Indicator Removal on Host | Evasion | E-05 |
+
+**P-03 person at the cabinet**
+
+| Technique | Tactic | Against |
+|---|---|---|
+| T0864 Transient Cyber Asset | Initial Access | E-07, E-13 |
+| T0847 Replication Through Removable Media | Initial Access | E-10, E-11 |
+| T0800 Activate Firmware Update Mode | Inhibit Response Function | E-02, E-10 |
+| T1693.001 System Firmware | Persistence | E-11 |
+| T1693.002 Module Firmware | Persistence | E-02 |
+| T0893 Data from Local System | Collection | E-05, E-12 |
+| T0878 Alarm Suppression | Inhibit Response Function | E-09 |
+| T0816 Device Restart/Shutdown | Inhibit Response Function | E-14 |
+
+**P-04 supply-chain attacker**
+
+| Technique | Tactic | Against |
+|---|---|---|
+| T0862 Supply Chain Compromise | Initial Access | E-16 |
+| T1694.002 Hardcoded Credentials | Persistence | E-07 |
+| T1693.001 System Firmware | Persistence | E-10, E-11 |
+| T0851 Rootkit | Evasion | E-11 |
+| T0849 Masquerading | Evasion | E-16 |
+
+**P-05 untargeted malware on the station LAN**
+
+| Technique | Tactic | Against |
+|---|---|---|
+| T0846.001 Port Scan | Discovery | E-07, E-08 |
+| T0866 Exploitation of Remote Services | Lateral Movement | E-07, E-08 |
+| T1694.001 Default Credentials | Lateral Movement | E-07 |
+| T0867 Lateral Tool Transfer | Lateral Movement | E-11 |
+| T0814 Denial of Service | Inhibit Response Function | E-07, E-08 |
+| T0809 Data Destruction | Inhibit Response Function | E-05, E-06 |
+| T0829 Loss of View | Impact | E-08 |
+
 ## 6. Threats
 
 ## 7. Third-party dependencies
