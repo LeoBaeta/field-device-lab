@@ -58,13 +58,69 @@
         "FIELD_DEVICE_SANITIZERS": "thread",
         "FIELD_DEVICE_WARNINGS_AS_ERRORS": true
       }
+    },
+    {
+      "name": "clang-debug",
+      "displayName": "Clang Debug",
+      "description": "Clang with libstdc++, warnings as errors. Needs: conan install with conan/profiles/clang-debug.",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build/clang/Debug",
+      "toolchainFile": "${sourceDir}/build/clang/Debug/generators/conan_toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIELD_DEVICE_WARNINGS_AS_ERRORS": true
+      }
+    },
+    {
+      "name": "clang-asan",
+      "displayName": "Clang Debug + AddressSanitizer + UBSan",
+      "description": "Clang's sanitizer runtime; reuses the clang-debug Conan install.",
+      "inherits": "clang-debug",
+      "binaryDir": "${sourceDir}/build/clang/asan",
+      "cacheVariables": {
+        "FIELD_DEVICE_SANITIZERS": "address,undefined"
+      }
+    },
+    {
+      "name": "clang-tsan",
+      "displayName": "Clang Debug + ThreadSanitizer",
+      "description": "Clang's sanitizer runtime; reuses the clang-debug Conan install.",
+      "inherits": "clang-debug",
+      "binaryDir": "${sourceDir}/build/clang/tsan",
+      "cacheVariables": {
+        "FIELD_DEVICE_SANITIZERS": "thread"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "gcc-debug", "configurePreset": "gcc-debug" },
-    { "name": "gcc-release", "configurePreset": "gcc-release" },
-    { "name": "gcc-asan", "configurePreset": "gcc-asan" },
-    { "name": "gcc-tsan", "configurePreset": "gcc-tsan" }
+    {
+      "name": "gcc-debug",
+      "configurePreset": "gcc-debug"
+    },
+    {
+      "name": "gcc-release",
+      "configurePreset": "gcc-release"
+    },
+    {
+      "name": "gcc-asan",
+      "configurePreset": "gcc-asan"
+    },
+    {
+      "name": "gcc-tsan",
+      "configurePreset": "gcc-tsan"
+    },
+    {
+      "name": "clang-debug",
+      "configurePreset": "clang-debug"
+    },
+    {
+      "name": "clang-asan",
+      "configurePreset": "clang-asan"
+    },
+    {
+      "name": "clang-tsan",
+      "configurePreset": "clang-tsan"
+    }
   ],
   "testPresets": [
     {
@@ -78,8 +134,16 @@
         "stopOnFailure": true
       }
     },
-    { "name": "gcc-debug", "inherits": "base", "configurePreset": "gcc-debug" },
-    { "name": "gcc-release", "inherits": "base", "configurePreset": "gcc-release" },
+    {
+      "name": "gcc-debug",
+      "inherits": "base",
+      "configurePreset": "gcc-debug"
+    },
+    {
+      "name": "gcc-release",
+      "inherits": "base",
+      "configurePreset": "gcc-release"
+    },
     {
       "name": "gcc-asan",
       "inherits": "base",
@@ -93,6 +157,28 @@
       "name": "gcc-tsan",
       "inherits": "base",
       "configurePreset": "gcc-tsan",
+      "environment": {
+        "TSAN_OPTIONS": "second_deadlock_stack=1"
+      }
+    },
+    {
+      "name": "clang-debug",
+      "inherits": "base",
+      "configurePreset": "clang-debug"
+    },
+    {
+      "name": "clang-asan",
+      "inherits": "base",
+      "configurePreset": "clang-asan",
+      "environment": {
+        "ASAN_OPTIONS": "detect_stack_use_after_return=1:strict_string_checks=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1"
+      }
+    },
+    {
+      "name": "clang-tsan",
+      "inherits": "base",
+      "configurePreset": "clang-tsan",
       "environment": {
         "TSAN_OPTIONS": "second_deadlock_stack=1"
       }
