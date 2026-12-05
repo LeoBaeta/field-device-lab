@@ -63,11 +63,44 @@ cmake --preset gcc-debug
 cmake --build --preset gcc-debug
 ```
 
-Run the unit tests with:
+Run the tests with:
 
 ```bash
 ctest --preset gcc-debug
 ```
+
+### Other presets
+
+| Preset | Build | Conan install it needs |
+|---|---|---|
+| `gcc-debug` | Debug, for everyday work | `-pr:h conan/profiles/gcc-debug` |
+| `gcc-release` | Release (`-O3`, `NDEBUG`), warnings as errors | `-pr:h conan/profiles/gcc-release` |
+| `gcc-asan` | Debug with AddressSanitizer and UBSan, warnings as errors | reuses `gcc-debug` |
+| `gcc-tsan` | Debug with ThreadSanitizer, warnings as errors | reuses `gcc-debug` |
+
+Each preset has the same name for configure, build and test:
+
+```bash
+conan install . --build=missing -pr:h conan/profiles/gcc-release
+cmake --preset gcc-release
+cmake --build --preset gcc-release
+ctest --preset gcc-release
+```
+
+Sanitizer findings are fatal (`-fno-sanitize-recover=all`), so a report fails the test
+that triggered it instead of only printing a warning. The option behind the sanitizer
+presets is `FIELD_DEVICE_SANITIZERS`, a comma list passed to `-fsanitize=`.
+
+ThreadSanitizer in GCC 13 does not start on kernels with high address-randomisation
+entropy (`FATAL: ThreadSanitizer: unexpected memory mapping`), which includes recent
+Ubuntu kernels. Run its tests with address randomisation turned off for that command:
+
+```bash
+setarch "$(uname -m)" -R ctest --preset gcc-tsan
+```
+
+Alternatively, an administrator can lower the entropy for the whole machine with
+`sudo sysctl vm.mmap_rnd_bits=28`.
 
 The current checkpoint builds the `field_device_core` library (domain types, the
 per-phase voltage-sag detector and the built-in scenario), the `grid-monitor`
