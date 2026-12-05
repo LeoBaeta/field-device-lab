@@ -1,4 +1,5 @@
-# Build and test every strict preset on each push and pull request to main.
+# Build and test every strict preset, and run the static-analysis gate, on each push
+# and pull request to main.
 #
 # Each job runs the same commands as a local build (see README "Build"): a Conan install
 # with the committed host profile, then configure, build and test through CMake presets.
@@ -88,3 +89,40 @@ jobs:
 
       - name: Test
         run: ${{ matrix.test-wrapper }} ctest --preset "${{ matrix.preset }}"
+
+  static-analysis:
+    name: clang-tidy and cppcheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ninja-build clang-tidy cppcheck
+          pipx install "conan==${CONAN_VERSION}"
+
+      - name: Show tool versions
+        run: |
+          clang-tidy --version
+          cppcheck --version
+
+      - name: Restore the Conan package cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.conan2/p
+          key: conan-${{ runner.os }}-clang-debug-${{ env.CONAN_VERSION }}-${{ hashFiles('conanfile.py', 'conan/profiles/**') }}
+
+      # Only a compile database is needed: configure, no build.
+      - name: Install dependencies and configure
+        run: |
+          conan profile detect --force
+          conan install . --build=missing -pr:h conan/profiles/clang-debug
+          cmake --preset clang-debug
+
+      - name: Run clang-tidy and cppcheck
+        run: tools/static-analysis.sh build/clang/Debug

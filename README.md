@@ -110,11 +110,31 @@ setarch "$(uname -m)" -R ctest --preset gcc-tsan
 Alternatively, an administrator can lower the entropy for the whole machine with
 `sudo sysctl vm.mmap_rnd_bits=28`.
 
+### Static analysis
+
+[`tools/static-analysis.sh`](tools/static-analysis.sh) runs clang-tidy and cppcheck over
+a configured build's compile database and fails on any finding. Configure a preset
+first (Clang's flags suit clang-tidy best), then run it:
+
+```bash
+cmake --preset clang-debug
+tools/static-analysis.sh build/clang/Debug
+```
+
+It needs `clang-tidy` (which provides `run-clang-tidy`) and `cppcheck`
+(`sudo apt install clang-tidy cppcheck` on Ubuntu). The checks are configured in
+[`.clang-tidy`](.clang-tidy), with a few relaxed for GoogleTest code in
+[`tests/.clang-tidy`](tests/.clang-tidy), and in
+[`cppcheck-suppressions.txt`](cppcheck-suppressions.txt). Every disabled check and
+suppression is listed there with its reason. A single false positive is suppressed on
+its line, with a comment saying why.
+
 ### Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests the strict
 presets on every push and pull request to `main`: `gcc-release`, `gcc-asan`, `gcc-tsan`
-(under `setarch`, as above), `clang-debug` and `clang-tsan`. Each job runs the same
+(under `setarch`, as above), `clang-debug` and `clang-tsan`, plus a static-analysis
+job that runs `tools/static-analysis.sh`. Each job runs the same
 Conan install and preset commands as a local build, on Ubuntu 24.04 (GCC 13, Clang 18),
 with the Conan package cache kept between runs. The workflow has a read-only token and
 pins third-party actions to commit SHAs.
