@@ -14,7 +14,8 @@ See the [product concept](docs/product-concept.md) and
 milestones.
 The [security context](docs/security/security-context.md) and
 [threat model](docs/security/threat-model.md) describe what the device is designed to
-defend against.
+defend against; the [interface inventory](docs/security/interfaces.md) lists what it
+exposes and who may use it.
 
 ## Prerequisites
 
