@@ -15,19 +15,23 @@ not built yet. Listing them now fixes what the device exposes before it exists.
 
 **How to read the IDs.** `I-xx` are interfaces. `E-xx` (elements), `B-xx` (trust
 boundaries) and `T-xx` (threats) are the [threat model](threat-model.md)'s IDs. The
-protections in each row are the mitigations of the threats it cites, with the same
-status. IDs are never reused: an interface that is removed stays in the table, marked
+protections in each row are the mitigations of the threats it cites, each with the
+status the threat model gives it. IDs are never reused: an interface that is removed stays in the table, marked
 **withdrawn**, with the reason.
 
-**Status marks.**
+**Status marks.** The Status column says whether the **interface itself** is built.
+Each protection carries its own mark in brackets, so a planned interface can already
+have protections that exist (for example the CI gates that check every parser).
 
-| Mark | Meaning |
-|---|---|
-| **exists** | implemented in this repository today |
-| **partial** | some of the listed protections exist, the rest are planned |
-| **planned** | designed here, not implemented yet |
-| **simulated** | replaced by synthetic data in this repository |
-| **not provided** | deliberately absent from the device (section 3) |
+| Mark | In the Status column | On a protection |
+|---|---|---|
+| **exists** | the interface is implemented in this repository today | implemented today |
+| **partial** | part of the interface is implemented | — |
+| **planned** | designed here, not implemented yet | designed, not implemented yet |
+| **simulated** | replaced by synthetic data in this repository | — |
+| **accepted** | — | not mitigated by the device; the residual risk is stated in the threat model |
+| **withdrawn** | the interface was removed; the row stays with the reason | — |
+| **not provided** | deliberately absent from the device (section 3) | — |
 
 **Not fixed yet.** Port numbers, cipher suites and protocol libraries are chosen when
 each interface is built; this inventory is updated then (see [Review](#5-review)).
@@ -71,8 +75,20 @@ gets a row in section 2 and a threat-model revision first.
 ## 4. Roles
 
 Users act on the device through I-01 and I-07 only. Every user has an individual
-account; there are no shared logins (T-15). A user's role comes from the certificate
-issued by the environment's certificate authority (E-15). The role names follow the
+identity; there are no shared logins (T-15).
+
+**Where identities and roles come from.** On I-01 a user logs in with a personal
+certificate issued by the environment's certificate authority (E-15); the certificate
+carries the user's role. The device does not create users or assign roles: it holds
+the certificate authority's trust anchor, the revocation settings and its own security
+settings. At commissioning the trust anchor is installed, so the first security
+administrator is whoever holds a security-administrator certificate from that
+authority; the device ships with no account at all (T-12). How a person logs in at
+the local HMI (I-07), where presenting a certificate may not be practical, is **not
+decided yet**. If it ends up as a local PIN or password, those local credentials are
+managed by the security administrator on I-01 and protected against guessing (T-13).
+
+The role names follow the
 IEC 62351-8 model for power-system equipment; what each role may do on this device is
 this project's own design, shown in the matrix below.
 
@@ -81,14 +97,14 @@ this project's own design, shown in the matrix below.
 | viewer | sees status, measurements and events; changes nothing |
 | operator | also acknowledges alarms |
 | engineer | also changes detection thresholds and device settings |
-| security administrator | manages users, roles, certificates and security settings; starts updates; backs up, restores and decommissions the device |
+| security administrator | manages the trust anchor, revocation settings, local HMI credentials and security settings; starts updates; backs up, restores and decommissions the device |
 | security auditor | reads the audit log; changes nothing |
 
 Not used:
 
-- **installer:** commissioning, including creating the first security administrator
-  (T-12), and updates (T-26) are already assigned to the security administrator. A
-  separate role that installs software would contradict T-26.
+- **installer:** commissioning is the installation of the trust anchor (above), and
+  updates are assigned to the security administrator (T-26). A separate role that
+  installs software would contradict T-26.
 - **RBAC management:** roles are assigned in the certificates the environment's
   certificate authority issues, so role management happens outside the device.
 
@@ -103,14 +119,17 @@ Each cell names the interfaces where the role may take the action; "—" means n
 | Acknowledge alarms | — | I-01, I-07 | I-01, I-07 | — | — |
 | Change detection thresholds and device settings | — | — | I-01, I-07 | — | — |
 | Read the audit log | — | — | — | I-01 | I-01 |
-| Manage users, roles, certificates and security settings | — | — | — | I-01 | — |
+| Manage the trust anchor, revocation settings, local HMI credentials and security settings | — | — | — | I-01 | — |
 | Start an update (through I-02) | — | — | — | I-01 | — |
 | Back up, restore and decommission | — | — | — | I-01 | — |
 
 Rules behind the matrix:
 
 - **Nobody edits or deletes audit records**, in any role; the audit store is
-  append-only (T-16).
+  append-only (T-16). This holds for the security administrator's lifecycle actions
+  too: a restore never rewrites the audit store, and a decommission first forwards
+  every audit record to the environment's collector (I-06) and records itself before
+  erasing the device. Both are audited.
 - **Only the security administrator starts an update** (T-26).
 - **An operator cannot change thresholds or anyone's credentials** (T-14).
 - **The HMI shows status and events without a login**; every command on it (acknowledge,
