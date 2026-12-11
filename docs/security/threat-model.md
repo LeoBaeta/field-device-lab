@@ -128,6 +128,9 @@ What needs protecting, and the property that matters most for each.
 
 ## 4. Elements, entry points and trust boundaries
 
+The [interface inventory](interfaces.md) lists each interface of these elements, with
+its roles and protections.
+
 ### Elements
 
 | ID | Element | Entry point for | Status |
