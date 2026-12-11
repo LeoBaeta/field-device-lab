@@ -1,0 +1,69 @@
+# Interface inventory
+
+Version 0, 2026-12-11. Every interface of the feeder-monitoring device: what crosses
+it, which trust boundary it sits on, who may use it and how it is protected. It plays
+the role of the interface list in ISA/IEC 62443-4-1 (practice 3, secure design,
+requirement SD-1).
+
+## 1. Scope and status
+
+**What is listed.** The intended device, the same scope as the
+[threat model](threat-model.md): its network interfaces, physical interfaces at the
+cabinet and the internal interfaces between its parts. The environment it is designed
+for is described in the [security context](security-context.md). Most interfaces are
+not built yet. Listing them now fixes what the device exposes before it exists.
+
+**How to read the IDs.** `I-xx` are interfaces. `E-xx` (elements), `B-xx` (trust
+boundaries) and `T-xx` (threats) are the [threat model](threat-model.md)'s IDs. The
+protections in each row are the mitigations of the threats it cites, with the same
+status. IDs are never reused: an interface that is removed stays in the table, marked
+**withdrawn**, with the reason.
+
+**Status marks.**
+
+| Mark | Meaning |
+|---|---|
+| **exists** | implemented in this repository today |
+| **partial** | some of the listed protections exist, the rest are planned |
+| **planned** | designed here, not implemented yet |
+| **simulated** | replaced by synthetic data in this repository |
+| **not provided** | deliberately absent from the device (section 3) |
+
+**Not fixed yet.** Port numbers, cipher suites and protocol libraries are chosen when
+each interface is built; this inventory is updated then (see [Review](#5-review)).
+
+## 2. Interfaces
+
+"Roles" says who may use the interface: the user roles of section 4, a certificate
+for machine-to-machine sessions, or physical access for interfaces at the cabinet.
+
+| ID | Interface | Element | Boundary | Int/ext | Direction | Protocol | Roles | Protections | Threats | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| I-01 | Management interface: engineering and security administration | E-07 | B-01 | external | in: commands, logins; out: responses | authenticated, encrypted channel with certificate login (mutual TLS); command line or web not decided | see section 4 | No clear-text management protocol (planned); certificate chain and revocation checked (planned); every command authenticated, checked against the user's role with deny by default, and audited (planned); no default accounts, credentials unique per device (planned); growing delay and lockout after failed logins, never stopping measurement (planned); rate limits and host firewall (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists); if web: session, request-forgery and output-encoding protections (planned) | T-06, T-08, T-12, T-13, T-14, T-15, T-18, T-19, T-20, T-21 | planned |
+| I-02 | Update package intake for both processors, carried over I-01 | E-10 | B-01 | external | in: update packages | over I-01 | security administrator | Package signature, made with keys kept offline in hardware, checked before anything is written (planned); anti-rollback security version (planned); two system partitions with automatic fallback (planned); every update audited (planned) | T-26, T-27, T-28, T-30 | planned |
+| I-03 | SCADA/telemetry interface | E-08 | B-02 | external | out: measurements, events, health; in: session setup and interrogation, never control commands | IEC 60870-5-104 or IEC 61850 experiments, protected following IEC 62351 for the chosen protocol | certificate (device and SCADA) | Authenticated, integrity-protected sessions with device certificates (planned); replay protection within each session (planned); certificate chain and revocation checked (planned); rate limits and host firewall, network services scheduled below the monitoring application (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists) | T-06, T-09, T-18, T-19, T-20 | planned |
+| I-04 | Time synchronisation client | E-15 | B-01 | external | in: time | authenticated time synchronisation | n/a | Authenticated synchronisation (planned); limits on clock steps, each step audited (planned); event order kept by sequence numbers and session time (exists) | T-10 | planned |
+| I-05 | Certificate and revocation retrieval | E-15, E-12 | B-01 | external | in: certificates, revocation lists | — | n/a | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned); device key kept in hardware (planned) | T-19, T-25 | planned |
+| I-06 | Security event forwarding to the collector | E-05, E-15 | B-01 | external | out: audit records, security events | — | n/a | Audit records forwarded to the environment's collector (planned); records chained by hash so gaps show (planned); secrets never logged, checked by a test (planned) | T-16, T-17 | planned |
+| I-07 | Local HMI | E-09 | B-03 | external | out: status; in: acknowledgements, settings | — | see section 4 | Status shown without login; every command needs the same authentication and roles as I-01, and is audited (planned) | T-11 | planned |
+| I-08 | Debug ports: JTAG/SWD | E-13 | B-03 | external | both | — | physical access (bench only) | Locked in production, permanently or behind authenticated debug (planned); enclosure opening detected and audited (planned) | T-02, T-24 | planned |
+| I-09 | Serial console | E-13 | B-03 | external | both | — | physical access (bench only) | No console without login (planned); production image without shell login, compilers or debuggers (planned); enclosure opening detected and audited (planned) | T-22, T-24 | planned |
+| I-10 | Measurement inputs: instrument-transformer wiring | E-01 | B-03 | external | in: secondary voltages and currents | — | n/a | Locked cabinet (environment); physically impossible values flagged by validation (exists); plausible but false values cannot be detected (accepted) | T-03 | simulated |
+| I-11 | Health output: the "device healthy" contact | E-14 | B-03 | external | out: healthy / not healthy | — | n/a | Hardware watchdog fed only while the monitoring application makes progress (planned); contact drops by default when software stops (planned); defined fail state that flags every value invalid (planned) | T-05 | planned |
+| I-12 | Internal link: measurement frames, and firmware for the measurement node | E-03, E-02 | B-04 | internal | in: measurement frames; out: measurement-node firmware | — | n/a | Frames carry a source ID and sequence number (exists in the library; gap and replay checks planned); every frame validated (exists in the library); message authentication on a two-chip link, or memory isolation between cores on one SoC (planned); measurement-node firmware signed and verified before it runs (planned); frame decoder fuzzed (planned) | T-01, T-02, T-04 | planned |
+| I-13 | Network services to core: configuration writes, audit writes | E-04, E-05, E-06, E-07 | B-05 | internal | in: parsed requests, configuration changes, audit records | — | n/a | Each service runs as its own user with only the capabilities it needs and a restricted view of the filesystem (planned); monitoring application scheduled above network services, with resource limits per service (planned); configuration changes audited and reported to SCADA as an event (planned); bounded stores on their own partition (planned); append-only audit store (planned) | T-06, T-07, T-08, T-16, T-22 | planned |
+| I-14 | Storage media: boot storage and its removal | E-11, E-12 | B-03 | external | both | — | physical access | Verified boot from a hardware root of trust (planned); boot only from internal storage (planned); secrets encrypted at rest, device key kept in hardware (planned) | T-23, T-25 | planned |
+| I-15 | `grid-monitor` host program: command line and JSON Lines on standard output (development host only, not a device interface) | E-04 | none | n/a | in: `--scenario <name>`; out: diagnostic JSON Lines | command line | n/a | Runs only built-in synthetic scenarios: no file, network, clock or environment access, enforced by the imported-symbol test (exists); compiler warnings, static analysis and sanitizer runs in CI (exists) | — | exists |
+
+## 3. Not provided
+
+Interfaces the device deliberately does not have. Adding one is a design change: it
+gets a row in section 2 and a threat-model revision first.
+
+| Interface | Why not |
+|---|---|
+| Wireless (Wi-Fi, Bluetooth, cellular) | The device sits on a wired substation LAN; see the [security context](security-context.md#what-the-device-does-not-do). |
+| USB and removable media in production | No field use needs them, and the device boots only from internal storage (I-14). |
+| Cloud connection or internet exposure | The device is reached only from the station networks; remote access ends at the operator's own service. See the [security context](security-context.md#deployment). |
+| Scripting, plugins or user programs | The device runs only its own signed software; see the [security context](security-context.md#what-the-device-does-not-do). |
+| Protection or control commands | The device measures, detects, records and reports; it never trips a breaker. I-03 accepts no control commands. |
