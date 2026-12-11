@@ -67,3 +67,67 @@ gets a row in section 2 and a threat-model revision first.
 | Cloud connection or internet exposure | The device is reached only from the station networks; remote access ends at the operator's own service. See the [security context](security-context.md#deployment). |
 | Scripting, plugins or user programs | The device runs only its own signed software; see the [security context](security-context.md#what-the-device-does-not-do). |
 | Protection or control commands | The device measures, detects, records and reports; it never trips a breaker. I-03 accepts no control commands. |
+
+## 4. Roles
+
+Users act on the device through I-01 and I-07 only. Every user has an individual
+account; there are no shared logins (T-15). A user's role comes from the certificate
+issued by the environment's certificate authority (E-15). The role names follow the
+IEC 62351-8 model for power-system equipment; what each role may do on this device is
+this project's own design, shown in the matrix below.
+
+| Role | In plain words |
+|---|---|
+| viewer | sees status, measurements and events; changes nothing |
+| operator | also acknowledges alarms |
+| engineer | also changes detection thresholds and device settings |
+| security administrator | manages users, roles, certificates and security settings; starts updates; backs up, restores and decommissions the device |
+| security auditor | reads the audit log; changes nothing |
+
+Not used:
+
+- **installer:** commissioning, including creating the first security administrator
+  (T-12), and updates (T-26) are already assigned to the security administrator. A
+  separate role that installs software would contradict T-26.
+- **RBAC management:** roles are assigned in the certificates the environment's
+  certificate authority issues, so role management happens outside the device.
+
+### Role matrix
+
+Each cell names the interfaces where the role may take the action; "—" means never.
+
+| Action | viewer | operator | engineer | security administrator | security auditor |
+|---|---|---|---|---|---|
+| View status and measurements | I-01, I-07 | I-01, I-07 | I-01, I-07 | I-01, I-07 | I-01, I-07 |
+| Read events | I-01, I-07 | I-01, I-07 | I-01, I-07 | I-01, I-07 | I-01, I-07 |
+| Acknowledge alarms | — | I-01, I-07 | I-01, I-07 | — | — |
+| Change detection thresholds and device settings | — | — | I-01, I-07 | — | — |
+| Read the audit log | — | — | — | I-01 | I-01 |
+| Manage users, roles, certificates and security settings | — | — | — | I-01 | — |
+| Start an update (through I-02) | — | — | — | I-01 | — |
+| Back up, restore and decommission | — | — | — | I-01 | — |
+
+Rules behind the matrix:
+
+- **Nobody edits or deletes audit records**, in any role; the audit store is
+  append-only (T-16).
+- **Only the security administrator starts an update** (T-26).
+- **An operator cannot change thresholds or anyone's credentials** (T-14).
+- **The HMI shows status and events without a login**; every command on it (acknowledge,
+  change a setting) needs a login and the same role check as I-01 (T-11).
+- **Every command is recorded** with user, role, time and result (T-15).
+- **I-03 has no user roles.** The SCADA session is authenticated by the device's and
+  the SCADA system's certificates (T-09, T-19), and it carries reports and
+  interrogation only.
+- **One authorization check sits in front of every command**, deny by default, with a
+  test for every role and action pair (T-14).
+
+## 5. Review
+
+The inventory is updated whenever an interface is added, changed, removed or built
+(with its ports, protocol and library then), and at each revision of the
+[threat model](threat-model.md#9-review).
+
+| Version | Date | Change |
+|---|---|---|
+| 0 | 2026-12-11 | First version: the intended device's interfaces, what it does not provide, roles and role matrix. |
