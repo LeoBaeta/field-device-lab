@@ -48,3 +48,4 @@ one superseded. Corrections that don't change the meaning are fine.
 | [0005](0005-start-with-deterministic-host-cli.md) | Start with a deterministic finite host CLI | accepted |
 | [0006](0006-use-strong-domain-types-and-thin-cli.md) | Use strong domain types and a thin CLI boundary | accepted |
 | [0007](0007-use-conan-for-explicit-host-dependencies.md) | Use Conan for explicit host dependencies | accepted |
+| [0008](0008-commission-through-the-service-port.md) | Commission through the USB service port with a device code | accepted |
