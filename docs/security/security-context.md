@@ -69,4 +69,6 @@ level 3 enhancements where the hardware supports them. In plain terms, level 2 i
 meant to hold against a deliberate attacker who has ordinary tools, little funding and
 general IT knowledge; level 3 against one with advanced tools, some funding and
 knowledge specific to industrial control systems. This is a design target, not a claim
-of conformance or certification.
+of conformance or certification. The
+[62443-4-2 requirements list](62443-4-2-mapping.md) shows how each requirement is designed
+to be met and what is built so far.

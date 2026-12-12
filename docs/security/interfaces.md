@@ -36,6 +36,9 @@ have protections that exist (for example the CI gates that check every parser).
 **Not fixed yet.** Port numbers, cipher suites and protocol libraries are chosen when
 each interface is built; this inventory is updated then (see [Review](#5-review)).
 
+The [62443-4-2 requirements list](62443-4-2-mapping.md) cites these interfaces for each
+requirement they help to meet.
+
 ## 2. Interfaces
 
 "Roles" says who may use the interface: the user roles of section 4, a certificate
