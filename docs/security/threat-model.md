@@ -254,6 +254,9 @@ here. Sub-techniques are written as "parent: sub-technique".
 
 ## 6. Threats
 
+The [62443-4-2 requirements list](62443-4-2-mapping.md#5-from-threat-to-requirement) traces
+each threat to the component requirements that answer it.
+
 **Order.** Threats to the essential functions (measuring, detecting and recording,
 signalling health) and to the integrity of reported values come first, then access
 control, communication, the platform and the supply chain. The order is by what the

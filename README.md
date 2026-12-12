@@ -15,7 +15,9 @@ milestones.
 The [security context](docs/security/security-context.md) and
 [threat model](docs/security/threat-model.md) describe what the device is designed to
 defend against; the [interface inventory](docs/security/interfaces.md) lists what it
-exposes and who may use it.
+exposes and who may use it; the
+[62443-4-2 requirements list](docs/security/62443-4-2-mapping.md) says how each targeted
+requirement is designed to be met and tested.
 
 ## Prerequisites
 
