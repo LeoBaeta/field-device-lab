@@ -51,6 +51,10 @@ This page describes design intent, not a deployed or certified product.
   or leaves.
 - Safekeeping of the password of each device's emergency account: kept sealed, with a
   record of who opened it.
+- Safekeeping of each device's code for its whole life, apart from the emergency password,
+  with a record of who took it. It is needed for commissioning and for a reset
+  ([ADR 0008](../adr/0008-commission-through-the-service-port.md)).
+- A certificate for the installer, issued before the visit.
 - Control of what is plugged into the front ports: which laptops and USB sticks are
   allowed, how they are checked for malware, and what happens to a lost stick.
 - Safekeeping of the approved configuration of each device, and the decision who may sign

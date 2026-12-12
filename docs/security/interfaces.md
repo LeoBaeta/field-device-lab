@@ -1,6 +1,6 @@
 # Interface inventory
 
-Version 0.3, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
+Version 0.4, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
 it, which trust boundary it sits on, who may use it and how it is protected. It plays
 the role of the interface list in ISA/IEC 62443-4-1 (practice 3, secure design,
 requirement SD-1).
@@ -52,7 +52,7 @@ for machine-to-machine sessions, or physical access for interfaces at the cabine
 | I-04 | Time synchronisation client | E-17, E-15 | B-01 | external | in: time | authenticated time synchronisation | n/a | Authenticated synchronisation (planned); limits on clock steps, each step audited (planned); event order kept by sequence numbers and session time (exists) | T-10 | planned |
 | I-05 | Certificate and revocation retrieval | E-15, E-12 | B-01 | external | in: certificates, revocation lists | — | n/a | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned); device key kept in hardware (planned) | T-19, T-25 | planned |
 | I-06 | Security event forwarding to the collector | E-05, E-15 | B-01 | external | out: audit records, security events | — | n/a | Audit records forwarded to the environment's collector (planned); records chained by hash so gaps show (planned); secrets never logged, checked by a test (planned) | T-16, T-17 | planned |
-| I-07 | Local HMI | E-09 | B-03 | external | out: status; in: acknowledgements, settings | — | see section 4 | Login needed for everything, viewing included, with the same roles and audit as I-01 (planned); a status-only page without login is a security setting, off by default, changed only by the security administrator and audited (planned) | T-11 | planned |
+| I-07 | Local HMI | E-09 | B-03 | external | out: status; in: acknowledgements, settings | — | see section 4 | Login needed for everything, viewing included, except to ask for a reset, which alone changes no data or setting (planned); same roles and audit as I-01 (planned); a status-only page without login is a security setting, off by default, changed only by the security administrator and audited (planned) | T-11, T-42 | planned |
 | I-08 | Debug ports: JTAG/SWD | E-13 | B-03 | external | both | — | physical access (bench only) | Locked in production, permanently or behind authenticated debug (planned); enclosure opening detected and audited (planned) | T-02, T-24 | planned |
 | I-09 | Serial console | E-13 | B-03 | external | both | — | physical access (bench only) | No console without login (planned); production image without shell login, compilers or debuggers (planned); enclosure opening detected and audited (planned) | T-22, T-24 | planned |
 | I-10 | Measurement inputs: instrument-transformer wiring | E-01 | B-03 | external | in: secondary voltages and currents | — | n/a | Locked cabinet (environment); physically impossible values flagged by validation (exists); plausible but false values cannot be detected (accepted) | T-03 | simulated |
@@ -62,7 +62,7 @@ for machine-to-machine sessions, or physical access for interfaces at the cabine
 | I-14 | Storage media: boot storage and its removal | E-11, E-12 | B-03 | external | both | — | physical access | Verified boot from a hardware root of trust (planned); boot only from internal storage (planned); secrets encrypted at rest, device key kept in hardware (planned) | T-23, T-25 | planned |
 | I-15 | `grid-monitor` host program: command line and JSON Lines on standard output (development host only, not a device interface) | E-04 | none | n/a | in: `--scenario <name>`; out: diagnostic JSON Lines | command line | n/a | Runs only built-in synthetic scenarios: no file, network, clock or environment access, enforced by the imported-symbol test (exists); compiler warnings, static analysis and sanitizer runs in CI (exists) | — | exists |
 | I-16 | Front RS-232 port: local connection for the engineering software | E-18 | B-03 | external | in: commands, logins, configuration files; out: responses, exported configuration | the same encrypted service as I-01 over the serial line; link protocol not decided | as I-01 | Same login, roles and audit as I-01, with no trust for being local (planned); session ends when the cable is unplugged, and after an idle time (planned); never a console or shell, and no firmware download mode (planned); no traffic forwarded to the station networks (planned); no updates over this port (planned); can be switched off (planned); link code fuzzed and run with least privilege (planned); surge protection and electrical isolation (planned) | T-06, T-18, T-20, T-31, T-32, T-33, T-34, T-38, T-39, T-40 | planned |
-| I-17 | Front USB Type-B service port: local connection for commissioning, maintenance and updates | E-18 | B-03 | external | in: commands, logins, configuration files, update packages; out: responses, exported configuration | the same encrypted service as I-01 over USB, with the device as the USB peripheral; USB function not decided | as I-01 | As I-16, except that it also carries updates (planned); offers one fixed USB function, never its storage (planned) | T-06, T-18, T-20, T-31, T-32, T-33, T-34, T-38, T-39, T-40 | planned |
+| I-17 | Front USB Type-B service port: local connection for commissioning, maintenance and updates | E-18 | B-03 | external | in: commands, logins, configuration files, update packages; out: responses, exported configuration | the same encrypted service as I-01 over USB, with the device as the USB peripheral; USB function not decided | as I-01 | As I-16, except that it also carries updates (planned); the only interface open in a device that is not commissioned, where it needs the device code (planned); offers one fixed USB function, never its storage (planned) | T-06, T-18, T-20, T-31, T-32, T-33, T-34, T-38, T-39, T-40, T-41, T-42 | planned |
 | I-18 | Front USB port for a storage stick | E-19 | B-03 | external | in: signed update packages, backups and configuration files; out: event records, audit log, backups, exported configuration | USB mass storage only | no direct use: a logged-in user starts each copy on I-01, I-16 or I-17 | Off by default; the security administrator switches it on for a limited time (planned); only storage accepted, so keyboards, network adapters and hubs are refused (planned); nothing on a stick runs or is copied by itself, and the device never boots from it (planned); update packages, backups and configuration files need a valid signature (planned); file-system code and file parsers fuzzed and run with least privilege (planned); every insertion and copy audited (planned); surge protection and a current limit (planned) | T-26, T-27, T-35, T-36, T-37, T-38, T-39, T-40 | planned |
 
 **The front ports.** I-16, I-17 and I-18 are on the front panel, inside the cabinet but
@@ -72,8 +72,11 @@ management service of I-01, not new services: **where this document gives a role
 I-01, it has the same access on I-16 and I-17**, except that I-16 carries no updates.
 They are not the serial console (I-09), which stays inside the enclosure.
 
-**Open** for these ports: the link protocol on I-16, the USB function on I-17, whether
-both are on or off in a new device, and how files exported to a stick are encrypted.
+By default I-16 and I-17 are on and I-18 is off once the device is commissioned; before
+that, only I-17 answers (see [Commissioning and reset](#commissioning-and-reset)).
+
+**Open** for these ports: the link protocol on I-16, the USB function on I-17, and how
+files exported to a stick are encrypted.
 
 ## 3. Not provided
 
@@ -143,6 +146,20 @@ Other roles the IEC 62351-8 model names are not used:
   certificate authority issues, outside the device. What a role may do is set on the
   device by the security administrator, so a separate role is not needed.
 
+### Commissioning and reset
+
+Decided in [ADR 0008](../adr/0008-commission-through-the-service-port.md). Neither is an action
+of a role, because nobody can log in at that moment.
+
+- **Commissioning** installs the trust anchor and sets the emergency password, over I-17
+  only, with a code that only that device accepts. The installer then logs in with a
+  security administrator certificate from the new authority before anything is saved. Until
+  then every other interface is closed (T-41).
+- **A reset** is for a device nobody can log in to. A person asks for it on I-07 and enters
+  the device code over I-17. It erases the configuration, the credentials, the stored data
+  and the device's copy of the audit log, and the device has to be commissioned again
+  (T-42).
+
 ### Role matrix
 
 The **default** permissions. Each cell names the interfaces where the role may take the
@@ -175,7 +192,9 @@ each role holds (62443-4-2 CR 2.1, enhancement 2), within the fixed limits below
   append-only (T-16). This holds for the security administrator's lifecycle actions
   too: a restore never rewrites the audit store, and a decommission first forwards
   every audit record to the environment's collector (I-06) and records itself before
-  erasing the device. Both are audited.
+  erasing the device. Both are audited. The one exception is a reset with the device code:
+  if the collector does not answer, it goes on, and the new log starts with the number of
+  records that were not forwarded (T-42).
 - **Only the security administrator starts an update** (T-26) or changes role
   permissions (T-14).
 - **The security administrator cannot change detection thresholds or device settings**,
@@ -189,7 +208,8 @@ Rules behind the matrix:
 - **By default an operator cannot change thresholds or anyone's credentials** (T-14).
 - **Every change to role permissions is audited** and reported as a security event, and
   the defaults can be restored.
-- **The HMI needs a login for everything, viewing included** (T-11). A security setting
+- **The HMI needs a login for everything, viewing included** (T-11), except to ask for a
+  reset. A security setting
   can allow a status-only page without one. It is off by default, only the security
   administrator changes it, and the change is audited. The health output (I-11) always
   shows at the cabinet whether the device is healthy.
@@ -244,3 +264,4 @@ The inventory is updated whenever an interface is added, changed, removed or bui
 | 0.1 | 2026-12-12 | One emergency account for when certificates fail; role permissions can be changed within fixed limits; I-04 belongs to the new element E-17 (time client). |
 | 0.2 | 2026-12-12 | The local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. Role matrix: self-test, security settings and ending sessions added. |
 | 0.3 | 2026-12-12 | Front ports added: RS-232 (I-16), USB Type-B service port (I-17) and USB stick port (I-18), with three actions in the role matrix. USB was listed as not provided before. Device configuration: which interfaces allow it, rules for configuration files, and two actions in the role matrix. |
+| 0.4 | 2026-12-12 | Commissioning and reset (ADR 0008): only I-17 is open before commissioning; reset request on I-07; exception to the fixed limit on audit records. |

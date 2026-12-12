@@ -1,6 +1,6 @@
 # Threat model
 
-Version 0.3, 2026-12-12. What the feeder-monitoring device must defend against, why, and
+Version 0.4, 2026-12-12. What the feeder-monitoring device must defend against, why, and
 how. It builds on the [security context](security-context.md) and is revised as the
 device grows (see [Review](#9-review)).
 
@@ -155,7 +155,7 @@ its roles and protections.
 | E-09 | Local HMI on the device | person at the cabinet | planned |
 | E-10 | Update mechanism for both processors | management interface; update packages, also from a USB stick (E-19) | planned |
 | E-11 | Boot chain and operating system of the application processor | storage media; debug port; network services after compromise | planned |
-| E-12 | Keys, certificates and credential store | storage media; debug port; memory | planned |
+| E-12 | Keys, certificates and credential store, with the value that checks the device code | storage media; debug port; memory | planned |
 | E-13 | Debug ports (JTAG/SWD, serial console) and the enclosure | person at the cabinet | planned |
 | E-14 | Health output (the "device healthy" contact) and fail state | the monitoring application; a stopped or compromised service | planned |
 | E-15 | Environment services the device relies on: time source, certificate authority, security-event collector | management network (B-01) | outside the device |
@@ -239,6 +239,7 @@ here. Sub-techniques are written as "parent: sub-technique".
 | T0893 Data from Local System | Collection | E-05, E-12 |
 | T0878 Alarm Suppression | Inhibit Response Function | E-09 |
 | T0816 Device Restart/Shutdown | Inhibit Response Function | E-14 |
+| T0809 Data Destruction | Inhibit Response Function | E-05, E-06 |
 
 **P-04 supply-chain attacker**
 
@@ -273,7 +274,8 @@ each threat to the requirements and constraints it relates to.
 signalling health) and to the integrity of reported values come first, then access
 control, communication, the platform and the supply chain. The order is by what the
 threat hits, not by score. Threats added later follow at the end: T-31 to T-38 are the
-front ports, T-39 and T-40 configuration files.
+front ports, T-39 and T-40 configuration files, T-41 and T-42
+commissioning and reset.
 
 **Severity.** Each threat has a CVSS v4.0 base score. CVSS was made for scoring
 vulnerabilities, not design-time threats; here it serves as a consistent severity
@@ -308,7 +310,7 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-08 | E-07 | An unauthenticated request on the management interface changes detection thresholds, so sags stop being reported. | T, E | TID-310 | P-01, P-05 | 7.2 High | Every command authenticated and checked against the user's role (planned); configuration changes audited and reported to SCADA as an event (planned) | planned |
 | T-09 | E-08 | An attacker on the SCADA network sends forged reports in the device's name, or alters or replays real ones in transit. | S, T | TID-406, TID-407 | P-01 | 6.3 Medium | Authenticated, integrity-protected sessions with device certificates, following the IEC 62351 approach for the chosen protocol (planned); replay protection within each session (planned) | planned |
 | T-10 | E-17 | A spoofed or manipulated time source shifts the device clock, so event and audit timestamps are wrong and certificate checks fail or pass wrongly. | T | TID-406 | P-01 | 2.3 Low | Authenticated time synchronisation (planned); limits on clock steps, with each step audited (planned); event order kept by sequence numbers and session time, independent of the wall clock (exists) | partial |
-| T-11 | E-09 | Anyone standing at the cabinet uses the local HMI to acknowledge or suppress alarms, or to change settings, without logging in. | S, E | none | P-02, P-03 | 5.2 Medium | The HMI needs a login for everything, viewing included, with the same roles and audit as the management interface (planned); a status-only page without login is a security setting, off by default, changed only by the security administrator and audited (planned) | planned |
+| T-11 | E-09 | Anyone standing at the cabinet uses the local HMI to acknowledge or suppress alarms, or to change settings, without logging in. | S, E | none | P-02, P-03 | 5.2 Medium | The HMI needs a login for everything, viewing included, except to ask for a reset (T-42), with the same roles and audit as the management interface (planned); a status-only page without login is a security setting, off by default, changed only by the security administrator and audited (planned) | planned |
 | T-12 | E-07 | Default or hard-coded credentials let anyone log in with a privileged role. | S, E | TID-311, TID-328 | P-01, P-04, P-05 | 9.3 Critical | No default accounts: the device accepts no login until commissioning installs the certificate authority's trust anchor and sets a device-unique password for the single emergency account (planned); credentials and keys unique per device (planned); a release check that images contain no credentials (planned) | planned |
 | T-13 | E-07 | Weak passwords are guessed by repeated login attempts. | S | TID-314 | P-01, P-05 | 8.8 High | Growing delay and temporary lockout after failed attempts, which never stop measurement (planned); certificate login for everyday use, with a password only on the emergency account, under a configurable strength policy (planned); failed logins and every use of the emergency account audited and reported as security events (planned) | planned |
 | T-14 | E-07 | A user acts beyond their role, for example an operator changes thresholds or another user's credentials, because a command misses its role check. | E | TID-312 (credential changes only) | P-02 | 7.0 High | One authorization check in front of every command, deny by default (planned); a test for every role and command pair (planned); only the security administrator changes which permissions a role holds, each change audited, within limits no setting can lift (planned) | planned |
@@ -322,7 +324,7 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-22 | E-11 | An attacker who controls one network service gains root through a kernel bug, a misconfiguration or tools left in the image, and then controls the whole device. | E | TID-204, TID-205, TID-219 | P-01, P-05 | 9.2 Critical | Each service runs as its own user with only the capabilities it needs and a restricted view of the filesystem (planned); production image without shell login, compilers or debuggers (planned); kernel kept updated (planned) | planned |
 | T-23 | E-11 | A modified bootloader, kernel or root filesystem written to the storage boots, giving persistent control. | T | TID-111, TID-201 | P-03, P-04 | 8.4 High | Verified boot from a hardware root of trust: a signed bootloader checked by the boot ROM, a signed kernel and an integrity-checked root filesystem (planned); boot only from internal storage, never from a front port (planned); some two-chip prototype boards cannot anchor this in hardware (see section 8) | planned |
 | T-24 | E-13 | An open JTAG/SWD port or serial console gives memory access or a root shell. | E, I | TID-116, TID-119, TID-224 | P-03 | 8.3 High | Debug ports locked in production, permanently or behind authenticated debug (planned); no serial console without login (planned); enclosure opening detected and audited (planned) | planned |
-| T-25 | E-12 | Private keys or credentials are read from removed or dumped storage, letting the attacker act as the device or as an operator. | I, S | TID-108, TID-115, TID-214 | P-03 | 6.7 Medium | Device key kept in hardware: a secure element, a TPM, or a key store wrapped by the SoC's hardware-unique key (planned); secrets encrypted at rest (planned); unique keys per device, so one stolen device exposes only itself (planned) | planned |
+| T-25 | E-12 | Private keys or credentials are read from removed or dumped storage, letting the attacker act as the device or as an operator. | I, S | TID-108, TID-115, TID-214 | P-03 | 6.7 Medium | Device key kept in hardware: a secure element, a TPM, or a key store wrapped by the SoC's hardware-unique key (planned); secrets encrypted at rest (planned); the device code never stored, only a value to check it (planned); unique keys per device, so one stolen device exposes only itself (planned) | planned |
 | T-26 | E-10 | An unsigned or wrongly verified update package, sent over a management connection or read from a USB stick, is installed on either processor. | T, E | TID-211, TID-213 | P-01, P-03, P-04 | 9.3 Critical | Update packages signed with keys kept offline in hardware, and the signature checked before anything is written (planned); only the security administrator role may start an update, and every update is audited (planned) | planned |
 | T-27 | E-10 | An older version, correctly signed but vulnerable, is installed to reopen a fixed hole. | T | TID-216 | P-02, P-03 | 7.5 High | Anti-rollback: a security version in the signed metadata, checked against a counter the attacker cannot lower (planned) | planned |
 | T-28 | E-10 | An update interrupted by power loss, or a bad image, leaves the device unable to boot or without its essential functions. | D | TID-217 | P-01, P-02 | 6.9 Medium | Two system partitions with automatic fallback when the new one fails its health check (planned); tested by cutting power during updates (planned) | planned |
@@ -338,6 +340,8 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-38 | E-18, E-19 | A surge, a wrong cable or a device built to destroy USB ports damages the electronics through a front port and stops the device. | D | TID-118 | P-03 | 5.1 Medium | Surge protection on every front port, isolation on the service ports and a current limit on the stick port, so damage stays at the port (planned); the health contact drops if the device stops (planned) | planned |
 | T-39 | E-06 | A configuration file that was altered, is meant for another device, is outdated or is incomplete is loaded, so the device detects the wrong things while looking healthy. | T | none | P-02, P-03, P-05 | 5.9 Medium | File signed, and bound to one device and a version (planned); changes shown and confirmed before they apply (planned); every value checked, all applied or none, previous configuration kept (planned); import audited and reported to SCADA as an event (planned) | planned |
 | T-40 | E-06 | A user loads a configuration file that holds settings beyond their role, and they are applied because only the import is checked, not the content. | E | none | P-02 | 7.0 High | Every setting in a file checked against the role of the logged-in user, the whole file refused if one fails (planned); a test with a forbidden setting for each role (planned); files never hold passwords, private keys or the trust anchor (planned) | planned |
+| T-41 | E-18, E-07 | Someone else commissions a new or reset device first, installs their own certificate authority and so decides who can log in. | S, E | TID-310 | P-01, P-03 | 8.8 High | Before commissioning only the USB service port answers (planned); a code that only that device accepts, delivered separately and never sent (planned); growing delay after wrong codes (planned); the installer has to log in with a certificate from the new authority, so the audit record names a person (planned); someone who holds both the device and its code can still do it (accepted) | planned |
+| T-42 | E-09, E-18 | Someone resets a working device at the cabinet, to stop it, to lose its settings or to erase evidence. | T, R, D | TID-225 | P-02, P-03 | 5.2 Medium | A reset needs a request on the local HMI and the device code over the USB service port (planned); request, wrong codes and reset audited and sent to the collector (planned); audit records forwarded first, the number of missing ones kept (planned); the station keeps the code locked away and records who takes it (environment) | planned |
 
 ### CVSS vectors
 
@@ -383,8 +387,10 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-38 | E-18, E-19 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L` | 5.1 Medium |
 | T-39 | E-06 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:P/VC:N/VI:H/VA:L/SC:N/SI:L/SA:N` | 5.9 Medium |
 | T-40 | E-06 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.0 High |
+| T-41 | E-18, E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.8 High |
+| T-42 | E-09, E-18 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:L` | 5.2 Medium |
 
-**Summary.** 40 threats. By severity: Critical 4, High 17, Medium 18, Low 1. By STRIDE category (a threat may have several): Spoofing 13, Tampering 19, Repudiation 2, Information disclosure 5, Denial of service 6, Elevation of privilege 15.
+**Summary.** 42 threats. By severity: Critical 4, High 18, Medium 19, Low 1. By STRIDE category (a threat may have several): Spoofing 14, Tampering 20, Repudiation 3, Information disclosure 5, Denial of service 7, Elevation of privilege 16.
 
 ## 7. Third-party dependencies
 
@@ -441,6 +447,9 @@ on it (mainly T-09, T-10, T-19 and everything with Adjacent access) become more 
 - **Front-panel access (T-31, T-38).** The front ports are reached without opening the
   enclosure, so only the cabinet lock stands before them, and someone at the cabinet can
   still destroy a port.
+- **The device code (T-41, T-42).** Whoever holds it and reaches the front of the device can
+  commission a new device or empty a working one, including audit records that were not
+  forwarded yet. The operator's safekeeping of the code is the control.
 - **Trusted administrators.** A security administrator (P-02 at the highest role) can
   do harm with legitimate commands. Audit records forwarded off the device make it
   visible afterwards; nothing makes it impossible.
@@ -472,3 +481,4 @@ longer apply as withdrawn, and adds a row below.
 | 0.1 | 2026-12-12 | Corrections: sub-techniques named with their parent; new element E-17 (time client) for T-10; T-18, T-19 and T-20 cover both network interfaces; T-27 and T-28 rescored without assuming the update role check. Decisions: one emergency account (T-12, T-13, T-15) and role permissions that can be changed within fixed limits (T-14). |
 | 0.2 | 2026-12-12 | T-11: the local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. |
 | 0.3 | 2026-12-12 | Front ports: new elements E-18 (RS-232 and USB Type-B service ports) and E-19 (USB stick port), new threats T-31 to T-38; configuration files: T-39 and T-40; T-06, T-18, T-20, T-23 and T-26 and the profiles P-02, P-03 and P-05 cover them. |
+| 0.4 | 2026-12-12 | Commissioning and reset (ADR 0008): new threats T-41 and T-42; T-11 and T-25 updated. |
