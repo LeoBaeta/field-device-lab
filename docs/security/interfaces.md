@@ -1,6 +1,6 @@
 # Interface inventory
 
-Version 0.2, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
+Version 0.3, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
 it, which trust boundary it sits on, who may use it and how it is protected. It plays
 the role of the interface list in ISA/IEC 62443-4-1 (practice 3, secure design,
 requirement SD-1).
@@ -47,7 +47,7 @@ for machine-to-machine sessions, or physical access for interfaces at the cabine
 | ID | Interface | Element | Boundary | Int/ext | Direction | Protocol | Roles | Protections | Threats | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
 | I-01 | Management interface: engineering and security administration | E-07 | B-01 | external | in: commands, logins; out: responses | authenticated, encrypted channel with certificate login (mutual TLS), and a password for the emergency account only; command line or web not decided | see section 4; emergency account | No clear-text management protocol (planned); certificate chain and revocation checked (planned); every command authenticated, checked against the user's role with deny by default, and audited (planned); no default accounts, credentials unique per device, one emergency account whose use is reported (planned); growing delay and lockout after failed logins, never stopping measurement (planned); rate limits and host firewall (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists); if web: session, request-forgery and output-encoding protections (planned) | T-06, T-08, T-12, T-13, T-14, T-15, T-18, T-19, T-20, T-21 | planned |
-| I-02 | Update package intake for both processors, carried over I-01 | E-10 | B-01 | external | in: update packages | over I-01 | security administrator | Package signature, made with keys kept offline in hardware, checked before anything is written (planned); anti-rollback security version (planned); two system partitions with automatic fallback (planned); every update audited (planned) | T-26, T-27, T-28, T-30 | planned |
+| I-02 | Update package intake for both processors, carried over I-01 or I-17, or read from a USB stick (I-18) | E-10 | B-01, B-03 | external | in: update packages | over I-01 or I-17; file on I-18 | security administrator | Package signature, made with keys kept offline in hardware, checked before anything is written (planned); anti-rollback security version (planned); two system partitions with automatic fallback (planned); every update audited (planned) | T-26, T-27, T-28, T-30 | planned |
 | I-03 | SCADA/telemetry interface | E-08 | B-02 | external | out: measurements, events, health; in: session setup and interrogation, never control commands | IEC 60870-5-104 or IEC 61850 experiments, protected following IEC 62351 for the chosen protocol | certificate (device and SCADA) | Authenticated, integrity-protected sessions with device certificates (planned); replay protection within each session (planned); certificate chain and revocation checked (planned); rate limits and host firewall, network services scheduled below the monitoring application (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists) | T-06, T-09, T-18, T-19, T-20 | planned |
 | I-04 | Time synchronisation client | E-17, E-15 | B-01 | external | in: time | authenticated time synchronisation | n/a | Authenticated synchronisation (planned); limits on clock steps, each step audited (planned); event order kept by sequence numbers and session time (exists) | T-10 | planned |
 | I-05 | Certificate and revocation retrieval | E-15, E-12 | B-01 | external | in: certificates, revocation lists | — | n/a | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned); device key kept in hardware (planned) | T-19, T-25 | planned |
@@ -61,6 +61,19 @@ for machine-to-machine sessions, or physical access for interfaces at the cabine
 | I-13 | Network services to core: configuration writes, audit writes | E-04, E-05, E-06, E-07 | B-05 | internal | in: parsed requests, configuration changes, audit records | — | n/a | Each service runs as its own user with only the capabilities it needs and a restricted view of the filesystem (planned); monitoring application scheduled above network services, with resource limits per service (planned); configuration changes audited and reported to SCADA as an event (planned); bounded stores on their own partition (planned); append-only audit store (planned) | T-06, T-07, T-08, T-16, T-22 | planned |
 | I-14 | Storage media: boot storage and its removal | E-11, E-12 | B-03 | external | both | — | physical access | Verified boot from a hardware root of trust (planned); boot only from internal storage (planned); secrets encrypted at rest, device key kept in hardware (planned) | T-23, T-25 | planned |
 | I-15 | `grid-monitor` host program: command line and JSON Lines on standard output (development host only, not a device interface) | E-04 | none | n/a | in: `--scenario <name>`; out: diagnostic JSON Lines | command line | n/a | Runs only built-in synthetic scenarios: no file, network, clock or environment access, enforced by the imported-symbol test (exists); compiler warnings, static analysis and sanitizer runs in CI (exists) | — | exists |
+| I-16 | Front RS-232 port: local connection for the engineering software | E-18 | B-03 | external | in: commands, logins; out: responses | the same encrypted service as I-01 over the serial line; link protocol not decided | as I-01 | Same login, roles and audit as I-01, with no trust for being local (planned); session ends when the cable is unplugged, and after an idle time (planned); never a console or shell, and no firmware download mode (planned); no traffic forwarded to the station networks (planned); no updates over this port (planned); can be switched off (planned); link code fuzzed and run with least privilege (planned); surge protection and electrical isolation (planned) | T-06, T-18, T-20, T-31, T-32, T-33, T-34, T-38 | planned |
+| I-17 | Front USB Type-B service port: local connection for commissioning, maintenance and updates | E-18 | B-03 | external | in: commands, logins, update packages; out: responses | the same encrypted service as I-01 over USB, with the device as the USB peripheral; USB function not decided | as I-01 | As I-16, except that it also carries updates (planned); offers one fixed USB function, never its storage (planned) | T-06, T-18, T-20, T-31, T-32, T-33, T-34, T-38 | planned |
+| I-18 | Front USB port for a storage stick | E-19 | B-03 | external | in: signed update packages, signed backups; out: event records, audit log, backups | USB mass storage only | no direct use: a logged-in user starts each copy on I-01, I-16 or I-17 | Off by default; the security administrator switches it on for a limited time (planned); only storage accepted, so keyboards, network adapters and hubs are refused (planned); nothing on a stick runs or is copied by itself, and the device never boots from it (planned); update packages and backups need a valid signature (planned); file-system code and file parsers fuzzed and run with least privilege (planned); every insertion and copy audited (planned); surge protection and a current limit (planned) | T-26, T-27, T-35, T-36, T-37, T-38 | planned |
+
+**The front ports.** I-16, I-17 and I-18 are on the front panel, inside the cabinet but
+outside the enclosure, so using them does not trigger the enclosure sensor. Being able to
+reach one proves nothing about the person. I-16 and I-17 are two more ways to the
+management service of I-01, not new services: **where this document gives a role access on
+I-01, it has the same access on I-16 and I-17**, except that I-16 carries no updates.
+They are not the serial console (I-09), which stays inside the enclosure.
+
+**Open** for these ports: the link protocol on I-16, the USB function on I-17, whether
+both are on or off in a new device, and how files exported to a stick are encrypted.
 
 ## 3. Not provided
 
@@ -70,14 +83,16 @@ gets a row in section 2 and a threat-model revision first.
 | Interface | Why not |
 |---|---|
 | Wireless (Wi-Fi, Bluetooth, cellular) | The device sits on a wired substation LAN; see the [security context](security-context.md#what-the-device-does-not-do). |
-| USB and removable media in production | No field use needs them, and the device boots only from internal storage (I-14). |
+| USB devices other than a storage stick (keyboards, network adapters, hubs) | Only the stick port (I-18) accepts a USB device, and no field use needs more. |
+| Starting the device from a front port or a USB stick | The device boots only from internal storage (I-14). |
 | Cloud connection or internet exposure | The device is reached only from the station networks; remote access ends at the operator's own service. See the [security context](security-context.md#deployment). |
 | Scripting, plugins or user programs | The device runs only its own signed software; see the [security context](security-context.md#what-the-device-does-not-do). |
 | Protection or control commands | The device measures, detects, records and reports; it never trips a breaker. I-03 accepts no control commands. |
 
 ## 4. Roles
 
-Users act on the device through I-01 and I-07 only. Every user has an individual
+Users act on the device through I-01 and I-07, and through the front service ports I-16
+and I-17, which lead to the same service as I-01. Every user has an individual
 identity; the one exception is the emergency account described below (T-15).
 
 **Where identities and roles come from.** On I-01 a user logs in with a personal
@@ -142,6 +157,9 @@ each role holds (62443-4-2 CR 2.1, enhancement 2), within the fixed limits below
 | Change detection thresholds and device settings | — | — | I-01, I-07 | — | — |
 | Read the audit log | — | — | — | I-01 | I-01 |
 | Read security settings, self-test results and the component inventory | — | — | — | I-01 | I-01 |
+| Copy event records to a USB stick (I-18) | — | — | I-01 | — | — |
+| Copy the audit log to a USB stick (I-18) | — | — | — | I-01 | I-01 |
+| Switch the front ports (I-16, I-17, I-18) on or off | — | — | — | I-01 | — |
 | Run the security self-test | — | — | — | I-01 | — |
 | End another user's session | — | — | — | I-01 | — |
 | Manage the trust anchor, revocation settings, local HMI credentials and security settings | — | — | — | I-01 | — |
@@ -191,3 +209,4 @@ The inventory is updated whenever an interface is added, changed, removed or bui
 | 0 | 2026-12-11 | First version: the intended device's interfaces, what it does not provide, roles and role matrix. |
 | 0.1 | 2026-12-12 | One emergency account for when certificates fail; role permissions can be changed within fixed limits; I-04 belongs to the new element E-17 (time client). |
 | 0.2 | 2026-12-12 | The local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. Role matrix: self-test, security settings and ending sessions added. |
+| 0.3 | 2026-12-12 | Front ports added: RS-232 (I-16), USB Type-B service port (I-17) and USB stick port (I-18), with three actions in the role matrix. USB was listed as not provided before. |

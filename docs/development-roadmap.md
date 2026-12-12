@@ -264,6 +264,9 @@ Security work follows the structure of ISA/IEC 62443-4-1 (development lifecycle)
   the environment must provide, default configuration and further lock-down steps,
   secure operation, accounts and roles, secure decommissioning.
 - Separate management and SCADA/telemetry networks on the board's two Ethernet ports.
+- Front ports for people at the cabinet: RS-232 and USB Type-B service ports with the same
+  login, roles and audit as the management interface, and a USB stick port, off by
+  default, for signed packages and exported records.
 - A **management interface** with users, roles and audit:
   - every command is attributed to an authenticated user and authorized by role;
   - roles follow the IEC 62351-8 model (viewer, operator, engineer, security
