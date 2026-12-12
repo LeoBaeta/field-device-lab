@@ -1,6 +1,6 @@
 # Interface inventory
 
-Version 0.1, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
+Version 0.2, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
 it, which trust boundary it sits on, who may use it and how it is protected. It plays
 the role of the interface list in ISA/IEC 62443-4-1 (practice 3, secure design,
 requirement SD-1).
@@ -49,7 +49,7 @@ for machine-to-machine sessions, or physical access for interfaces at the cabine
 | I-04 | Time synchronisation client | E-17, E-15 | B-01 | external | in: time | authenticated time synchronisation | n/a | Authenticated synchronisation (planned); limits on clock steps, each step audited (planned); event order kept by sequence numbers and session time (exists) | T-10 | planned |
 | I-05 | Certificate and revocation retrieval | E-15, E-12 | B-01 | external | in: certificates, revocation lists | — | n/a | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned); device key kept in hardware (planned) | T-19, T-25 | planned |
 | I-06 | Security event forwarding to the collector | E-05, E-15 | B-01 | external | out: audit records, security events | — | n/a | Audit records forwarded to the environment's collector (planned); records chained by hash so gaps show (planned); secrets never logged, checked by a test (planned) | T-16, T-17 | planned |
-| I-07 | Local HMI | E-09 | B-03 | external | out: status; in: acknowledgements, settings | — | see section 4 | Status shown without login; every command needs the same authentication and roles as I-01, and is audited (planned) | T-11 | planned |
+| I-07 | Local HMI | E-09 | B-03 | external | out: status; in: acknowledgements, settings | — | see section 4 | Login needed for everything, viewing included, with the same roles and audit as I-01 (planned); a status-only page without login is a security setting, off by default, changed only by the security administrator and audited (planned) | T-11 | planned |
 | I-08 | Debug ports: JTAG/SWD | E-13 | B-03 | external | both | — | physical access (bench only) | Locked in production, permanently or behind authenticated debug (planned); enclosure opening detected and audited (planned) | T-02, T-24 | planned |
 | I-09 | Serial console | E-13 | B-03 | external | both | — | physical access (bench only) | No console without login (planned); production image without shell login, compilers or debuggers (planned); enclosure opening detected and audited (planned) | T-22, T-24 | planned |
 | I-10 | Measurement inputs: instrument-transformer wiring | E-01 | B-03 | external | in: secondary voltages and currents | — | n/a | Locked cabinet (environment); physically impossible values flagged by validation (exists); plausible but false values cannot be detected (accepted) | T-03 | simulated |
@@ -163,8 +163,10 @@ Rules behind the matrix:
 - **By default an operator cannot change thresholds or anyone's credentials** (T-14).
 - **Every change to role permissions is audited** and reported as a security event, and
   the defaults can be restored.
-- **The HMI shows status and events without a login**; every command on it (acknowledge,
-  change a setting) needs a login and the same role check as I-01 (T-11).
+- **The HMI needs a login for everything, viewing included** (T-11). A security setting
+  can allow a status-only page without one. It is off by default, only the security
+  administrator changes it, and the change is audited. The health output (I-11) always
+  shows at the cabinet whether the device is healthy.
 - **Every command is recorded** with user, role, time and result (T-15).
 - **I-03 has no user roles.** The SCADA session is authenticated by the device's and
   the SCADA system's certificates (T-09, T-19), and it carries reports and
@@ -182,3 +184,4 @@ The inventory is updated whenever an interface is added, changed, removed or bui
 |---|---|---|
 | 0 | 2026-12-11 | First version: the intended device's interfaces, what it does not provide, roles and role matrix. |
 | 0.1 | 2026-12-12 | One emergency account for when certificates fail; role permissions can be changed within fixed limits; I-04 belongs to the new element E-17 (time client). |
+| 0.2 | 2026-12-12 | The local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. |
