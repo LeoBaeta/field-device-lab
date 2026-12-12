@@ -116,8 +116,8 @@ this project's own design, shown in the matrix below.
 | viewer | sees status, measurements and events; changes nothing |
 | operator | also acknowledges alarms |
 | engineer | also changes detection thresholds and device settings |
-| security administrator | manages the trust anchor, revocation settings, role permissions, local HMI credentials and security settings; starts updates; backs up, restores and decommissions the device |
-| security auditor | reads the audit log; changes nothing |
+| security administrator | manages the trust anchor, revocation settings, role permissions, local HMI credentials and security settings; starts updates; runs the self-test; ends sessions; backs up, restores and decommissions the device |
+| security auditor | reads the audit log, security settings, self-test results and component inventory; changes nothing |
 
 Other roles the IEC 62351-8 model names are not used:
 
@@ -141,6 +141,9 @@ each role holds (62443-4-2 CR 2.1, enhancement 2), within the fixed limits below
 | Acknowledge alarms | — | I-01, I-07 | I-01, I-07 | — | — |
 | Change detection thresholds and device settings | — | — | I-01, I-07 | — | — |
 | Read the audit log | — | — | — | I-01 | I-01 |
+| Read security settings, self-test results and the component inventory | — | — | — | I-01 | I-01 |
+| Run the security self-test | — | — | — | I-01 | — |
+| End another user's session | — | — | — | I-01 | — |
 | Manage the trust anchor, revocation settings, local HMI credentials and security settings | — | — | — | I-01 | — |
 | Change which permissions each role holds | — | — | — | I-01 | — |
 | Start an update (through I-02) | — | — | — | I-01 | — |
@@ -187,4 +190,4 @@ The inventory is updated whenever an interface is added, changed, removed or bui
 |---|---|---|
 | 0 | 2026-12-11 | First version: the intended device's interfaces, what it does not provide, roles and role matrix. |
 | 0.1 | 2026-12-12 | One emergency account for when certificates fail; role permissions can be changed within fixed limits; I-04 belongs to the new element E-17 (time client). |
-| 0.2 | 2026-12-12 | The local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. |
+| 0.2 | 2026-12-12 | The local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. Role matrix: self-test, security settings and ending sessions added. |
