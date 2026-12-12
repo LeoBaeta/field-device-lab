@@ -1,0 +1,3 @@
+// rule: C-14
+// expect: clang-tidy misc-no-recursion
+int sum(int value) { return value == 0 ? 0 : value + sum(value - 1); }

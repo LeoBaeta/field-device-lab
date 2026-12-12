@@ -1,0 +1,5 @@
+// rule: C-19
+// expect: clang-tidy cert-msc50-cpp
+#include <cstdlib>
+
+int token() { return std::rand(); }

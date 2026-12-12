@@ -1,0 +1,3 @@
+// rule: C-01
+// expect: compiler -Wfloat-conversion
+int truncate(double value) { return value; }

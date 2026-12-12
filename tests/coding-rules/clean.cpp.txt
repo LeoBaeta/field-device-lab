@@ -1,0 +1,13 @@
+// rule: none
+// expect: none
+#include <cstdint>
+#include <optional>
+
+// A control file: it must pass every tool, or the other results prove nothing.
+std::optional<std::int32_t> half(std::int32_t value)
+{
+    if (value < 0) {
+        return std::nullopt;
+    }
+    return value / 2;
+}

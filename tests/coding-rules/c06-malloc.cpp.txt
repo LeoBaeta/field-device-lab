@@ -1,0 +1,5 @@
+// rule: C-06
+// expect: clang-tidy cppcoreguidelines-no-malloc
+#include <cstdlib>
+
+void* buffer() { return std::malloc(16); }

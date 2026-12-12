@@ -135,12 +135,20 @@ It needs `clang-tidy` (which provides `run-clang-tidy`) and `cppcheck`
 suppression is listed there with its reason. A single false positive is suppressed on
 its line, with a comment saying why.
 
+The rules behind these checks are in the
+[secure coding standard](docs/security/coding-standard.md). To prove that the tools still
+catch the mistakes it names, run:
+
+```bash
+tools/test-coding-rules.py build/clang/Debug
+```
+
 ### Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests the strict
 presets on every push and pull request to `main`: `gcc-release`, `gcc-asan`, `gcc-tsan`
 (under `setarch`, as above), `clang-debug` and `clang-tsan`, plus a static-analysis
-job that runs `tools/static-analysis.sh`. Each job runs the same
+job that runs `tools/static-analysis.sh` and `tools/test-coding-rules.py`. Each job runs the same
 Conan install and preset commands as a local build, on Ubuntu 24.04 (GCC 13, Clang 18),
 with the Conan package cache kept between runs. The workflow has a read-only token and
 pins third-party actions to commit SHAs.

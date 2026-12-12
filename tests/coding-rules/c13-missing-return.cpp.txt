@@ -1,0 +1,8 @@
+// rule: C-13
+// expect: compiler -Wreturn-type
+int sometimes(bool ready)
+{
+    if (ready) {
+        return 1;
+    }
+}

@@ -1,0 +1,11 @@
+// rule: C-14
+// expect: clang-tidy cppcoreguidelines-avoid-goto
+int jump(int value)
+{
+    if (value > 0) {
+        goto done;
+    }
+    ++value;
+done:
+    return value;
+}

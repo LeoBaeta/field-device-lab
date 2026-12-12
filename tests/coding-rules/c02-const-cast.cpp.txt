@@ -1,0 +1,3 @@
+// rule: C-02
+// expect: clang-tidy cppcoreguidelines-pro-type-const-cast
+int* writable(const int* value) { return const_cast<int*>(value); }

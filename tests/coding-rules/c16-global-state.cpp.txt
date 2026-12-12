@@ -1,0 +1,3 @@
+// rule: C-16
+// expect: clang-tidy cppcoreguidelines-avoid-non-const-global-variables
+int counter = 0;

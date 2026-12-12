@@ -1,0 +1,3 @@
+// rule: C-03
+// expect: cppcheck shiftTooManyBits
+unsigned shifted(unsigned value) { return value << 40; }

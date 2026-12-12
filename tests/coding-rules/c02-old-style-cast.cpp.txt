@@ -1,0 +1,3 @@
+// rule: C-02
+// expect: compiler -Wold-style-cast
+unsigned char low(int value) { return (unsigned char)value; }

@@ -126,3 +126,7 @@ jobs:
 
       - name: Run clang-tidy and cppcheck
         run: tools/static-analysis.sh build/clang/Debug
+
+      # The deliberate mistakes in tests/coding-rules must still be caught.
+      - name: Test the coding rules
+        run: tools/test-coding-rules.py build/clang/Debug
