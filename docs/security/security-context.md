@@ -18,6 +18,9 @@ This page describes design intent, not a deployed or certified product.
     roles, updates, audit retrieval);
   - **SCADA and telemetry:** measurements, events and device health sent to the station
     or control-centre system.
+- It has three ports on its front panel for people at the cabinet: an **RS-232** port and a
+  **USB Type-B** service port, which lead to the same management service as the network,
+  and a **USB port for a storage stick**.
 - Remote access from outside the substation, if the operator allows it at all, ends at
   the operator's own remote-access service, never at the device.
 - Internally the device has a **measurement node** (real-time acquisition) and an
@@ -32,6 +35,8 @@ This page describes design intent, not a deployed or certified product.
   away.
 - Debug ports are locked in production, and opening the enclosure is detected and
   recorded.
+- The front ports are reached without opening the enclosure, so using them is not detected
+  as tampering. They give no trust for being local: the same login applies.
 - Measurement inputs come from instrument transformers through wiring inside the
   cabinet.
 
@@ -46,10 +51,14 @@ This page describes design intent, not a deployed or certified product.
   or leaves.
 - Safekeeping of the password of each device's emergency account: kept sealed, with a
   record of who opened it.
+- Control of what is plugged into the front ports: which laptops and USB sticks are
+  allowed, how they are checked for malware, and what happens to a lost stick.
+- No permanent connection, modem or network converter on the front ports.
 
 ## What the device does not do
 
 - It runs no downloadable scripts, plugins or user programs.
+- It runs nothing from a USB stick and never starts from one.
 - It has no wireless interface.
 - It does not issue protection or control commands: it measures, detects, records and
   reports. It never trips a breaker.
