@@ -111,7 +111,7 @@ flowchart TB
     UPD -- "new firmware" --> MN
     FRONT -- "commands · login" --> MGMT
     STICK -- "signed packages" --> UPD
-    STICK -- "signed backups" --> MGMT
+    STICK -- "signed backups · configuration" --> MGMT
     STORE -- "exported records" --> STICK
     DBG -. "bench only" .-> MN
     DBG -. "bench only" .-> CORE
@@ -149,7 +149,7 @@ its roles and protections.
 | E-03 | Internal link between measurement node and application processor (a bus between two chips, or shared memory and messaging between cores) | physical access (two chips); a compromised core (one SoC) | planned |
 | E-04 | Monitoring application: validation, event detection, event recording | measurement frames, configuration | exists (library and host program) |
 | E-05 | Event and audit store | the services that write to it; storage media | planned |
-| E-06 | Configuration store | management interface; storage media | planned |
+| E-06 | Configuration store | management interface; local HMI; configuration files, also from a USB stick (E-19); storage media | planned |
 | E-07 | Management interface: engineering and security administration, with users, roles (IEC 62351-8 model) and audit | management network (B-01); front service ports (E-18) | planned |
 | E-08 | SCADA/telemetry interface (future IEC 60870-5-104 and IEC 61850 experiments) | SCADA network (B-02) | planned |
 | E-09 | Local HMI on the device | person at the cabinet | planned |
@@ -162,7 +162,7 @@ its roles and protections.
 | E-16 | Build and release pipeline: source, third-party dependencies, CI, release signing | contributors, dependencies, CI services | partial (CI exists; release signing planned) |
 | E-17 | Time client: sets the device clock from the environment's time source | management network (B-01) | planned |
 | E-18 | Front service ports: RS-232 and USB Type-B, two local ways to the management interface | person at the cabinet with a laptop | planned |
-| E-19 | USB port for a storage stick: signed packages and backups in, records and backups out | person at the cabinet with a USB stick | planned |
+| E-19 | USB port for a storage stick: signed packages, backups and configuration files in, records, backups and configuration out | person at the cabinet with a USB stick | planned |
 
 ### Trust boundaries
 
@@ -273,7 +273,7 @@ each threat to the requirements and constraints it relates to.
 signalling health) and to the integrity of reported values come first, then access
 control, communication, the platform and the supply chain. The order is by what the
 threat hits, not by score. Threats added later follow at the end: T-31 to T-38 are the
-front ports.
+front ports, T-39 and T-40 configuration files.
 
 **Severity.** Each threat has a CVSS v4.0 base score. CVSS was made for scoring
 vulnerabilities, not design-time threats; here it serves as a consistent severity
@@ -330,12 +330,14 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-30 | E-16 | A vulnerability published in a dependency stays exploitable in installed devices, because nobody notices it or no update reaches them. | T, E | TID-210 | P-01, P-05 | 8.8 High | Vulnerability reporting policy (exists, `SECURITY.md`); dependency register with vulnerability monitoring (planned); the update mechanism of T-26 to T-28 (planned) | partial |
 | T-31 | E-18 | Someone at the cabinet connects a laptop to a front service port and manages the device without a login, because the port is trusted for being local. | S, E | TID-116 | P-03 | 8.4 High | Same login, roles and audit on the front ports as on the management interface (planned); never a console or shell on them (planned); both ports can be switched off (planned) | planned |
 | T-32 | E-18 | An engineer unplugs or walks away without logging out, and the next person at the port continues the session. | S | none | P-02, P-03 | 5.4 Medium | Session ends when the cable is unplugged (planned); idle lock and time limit for cables that do not show it (planned) | planned |
-| T-33 | E-18 | Malware on an engineer's laptop sends commands inside the session the engineer has opened. | S, T | TID-303 | P-05 | 5.3 Medium | Permissions limited by role, so no single session can do everything (planned); configuration changes audited and reported to SCADA as an event (planned); updates and backups accepted only with a valid signature, whatever the laptop says (planned); control of the laptops (environment) | planned |
+| T-33 | E-18 | Malware on an engineer's laptop sends commands inside the session the engineer has opened. | S, T | TID-303 | P-05 | 5.3 Medium | Permissions limited by role, so no single session can do everything (planned); configuration changes audited and reported to SCADA as an event (planned); updates, backups and configuration files accepted only with a valid signature, whatever the laptop says (planned); control of the laptops (environment) | planned |
 | T-34 | E-18 | A front port becomes a path between networks: it is wired to a modem or a serial-to-network converter, or the device forwards traffic between a connected laptop and the station networks. | S, E | TID-412 | P-01, P-05 | 8.8 High | The device never forwards traffic between a front port and its networks (planned); login and delays after failures as on the management interface, so a remote user still needs a valid login (planned); no permanent connection to the front ports (environment) | planned |
 | T-35 | E-19 | A prepared file or file system on a USB stick runs code on the device, by being started or by exploiting a bug in the code that reads it. | T, E | TID-111, TID-327 | P-02, P-03, P-05 | 8.4 High | Port off by default and switched on for a limited time (planned); nothing on a stick runs or is copied by itself (planned); packages and backups need a valid signature before their content is used (planned); file-system code and parsers fuzzed and run with least privilege (planned) | planned |
 | T-36 | E-19 | A device shaped like a USB stick acts as a keyboard or a network adapter and sends commands or opens a network path. | S, E | none | P-03 | 8.4 High | Only USB mass storage is accepted; the drivers for other USB devices are not in the image (planned); port off by default (planned); refused devices audited (planned) | planned |
-| T-37 | E-19 | Event records, the audit log or a backup leave the station on a USB stick that is stolen, lost or taken on purpose. | I | none | P-02, P-03 | 5.1 Medium | Each kind of copy allowed only to the roles that need it, and audited (planned); no keys or passwords in exported files (planned); encryption of exported files (not decided); rules for sticks (environment) | planned |
+| T-37 | E-19 | Event records, the audit log, the configuration or a backup leave the station on a USB stick that is stolen, lost or taken on purpose. | I | none | P-02, P-03 | 5.1 Medium | Each kind of copy allowed only to the roles that need it, and audited (planned); no keys or passwords in exported files (planned); encryption of exported files (not decided); rules for sticks (environment) | planned |
 | T-38 | E-18, E-19 | A surge, a wrong cable or a device built to destroy USB ports damages the electronics through a front port and stops the device. | D | TID-118 | P-03 | 5.1 Medium | Surge protection on every front port, isolation on the service ports and a current limit on the stick port, so damage stays at the port (planned); the health contact drops if the device stops (planned) | planned |
+| T-39 | E-06 | A configuration file that was altered, is meant for another device, is outdated or is incomplete is loaded, so the device detects the wrong things while looking healthy. | T | none | P-02, P-03, P-05 | 5.9 Medium | File signed, and bound to one device and a version (planned); changes shown and confirmed before they apply (planned); every value checked, all applied or none, previous configuration kept (planned); import audited and reported to SCADA as an event (planned) | planned |
+| T-40 | E-06 | A user loads a configuration file that holds settings beyond their role, and they are applied because only the import is checked, not the content. | E | none | P-02 | 7.0 High | Every setting in a file checked against the role of the logged-in user, the whole file refused if one fails (planned); a test with a forbidden setting for each role (planned); files never hold passwords, private keys or the trust anchor (planned) | planned |
 
 ### CVSS vectors
 
@@ -379,8 +381,10 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-36 | E-19 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.4 High |
 | T-37 | E-19 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | 5.1 Medium |
 | T-38 | E-18, E-19 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L` | 5.1 Medium |
+| T-39 | E-06 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:P/VC:N/VI:H/VA:L/SC:N/SI:L/SA:N` | 5.9 Medium |
+| T-40 | E-06 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.0 High |
 
-**Summary.** 38 threats. By severity: Critical 4, High 16, Medium 17, Low 1. By STRIDE category (a threat may have several): Spoofing 13, Tampering 18, Repudiation 2, Information disclosure 5, Denial of service 6, Elevation of privilege 14.
+**Summary.** 40 threats. By severity: Critical 4, High 17, Medium 18, Low 1. By STRIDE category (a threat may have several): Spoofing 13, Tampering 19, Repudiation 2, Information disclosure 5, Denial of service 6, Elevation of privilege 15.
 
 ## 7. Third-party dependencies
 
@@ -467,4 +471,4 @@ longer apply as withdrawn, and adds a row below.
 | 0 | 2026-12-05 | First version: intended device, hardware-neutral; ATT&CK for ICS v20.1, EMB3D 2.0.x, CVSS v4.0 |
 | 0.1 | 2026-12-12 | Corrections: sub-techniques named with their parent; new element E-17 (time client) for T-10; T-18, T-19 and T-20 cover both network interfaces; T-27 and T-28 rescored without assuming the update role check. Decisions: one emergency account (T-12, T-13, T-15) and role permissions that can be changed within fixed limits (T-14). |
 | 0.2 | 2026-12-12 | T-11: the local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. |
-| 0.3 | 2026-12-12 | Front ports: new elements E-18 (RS-232 and USB Type-B service ports) and E-19 (USB stick port), new threats T-31 to T-38; T-06, T-18, T-20, T-23 and T-26 and the profiles P-02, P-03 and P-05 cover them. |
+| 0.3 | 2026-12-12 | Front ports: new elements E-18 (RS-232 and USB Type-B service ports) and E-19 (USB stick port), new threats T-31 to T-38; configuration files: T-39 and T-40; T-06, T-18, T-20, T-23 and T-26 and the profiles P-02, P-03 and P-05 cover them. |

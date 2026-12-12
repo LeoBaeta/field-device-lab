@@ -53,6 +53,8 @@ This page describes design intent, not a deployed or certified product.
   record of who opened it.
 - Control of what is plugged into the front ports: which laptops and USB sticks are
   allowed, how they are checked for malware, and what happens to a lost stick.
+- Safekeeping of the approved configuration of each device, and the decision who may sign
+  a new one.
 - No permanent connection, modem or network converter on the front ports.
 
 ## What the device does not do
