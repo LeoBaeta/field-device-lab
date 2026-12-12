@@ -44,6 +44,8 @@ This page describes design intent, not a deployed or certified product.
 - Network segmentation and the station firewall rules.
 - Accounts for people are managed by the operator's processes: who joins, changes role
   or leaves.
+- Safekeeping of the password of each device's emergency account: kept sealed, with a
+  record of who opened it.
 
 ## What the device does not do
 

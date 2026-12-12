@@ -1,6 +1,6 @@
 # Interface inventory
 
-Version 0, 2026-12-11. Every interface of the feeder-monitoring device: what crosses
+Version 0.1, 2026-12-12. Every interface of the feeder-monitoring device: what crosses
 it, which trust boundary it sits on, who may use it and how it is protected. It plays
 the role of the interface list in ISA/IEC 62443-4-1 (practice 3, secure design,
 requirement SD-1).
@@ -16,8 +16,8 @@ not built yet. Listing them now fixes what the device exposes before it exists.
 **How to read the IDs.** `I-xx` are interfaces. `E-xx` (elements), `B-xx` (trust
 boundaries) and `T-xx` (threats) are the [threat model](threat-model.md)'s IDs. The
 protections in each row are the mitigations of the threats it cites, each with the
-status the threat model gives it. IDs are never reused: an interface that is removed stays in the table, marked
-**withdrawn**, with the reason.
+status the threat model gives it. IDs are never reused: an interface that is removed
+stays in the table, marked **withdrawn**, with the reason.
 
 **Status marks.** The Status column says whether the **interface itself** is built.
 Each protection carries its own mark in brackets, so a planned interface can already
@@ -43,7 +43,7 @@ for machine-to-machine sessions, or physical access for interfaces at the cabine
 
 | ID | Interface | Element | Boundary | Int/ext | Direction | Protocol | Roles | Protections | Threats | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| I-01 | Management interface: engineering and security administration | E-07 | B-01 | external | in: commands, logins; out: responses | authenticated, encrypted channel with certificate login (mutual TLS); command line or web not decided | see section 4 | No clear-text management protocol (planned); certificate chain and revocation checked (planned); every command authenticated, checked against the user's role with deny by default, and audited (planned); no default accounts, credentials unique per device (planned); growing delay and lockout after failed logins, never stopping measurement (planned); rate limits and host firewall (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists); if web: session, request-forgery and output-encoding protections (planned) | T-06, T-08, T-12, T-13, T-14, T-15, T-18, T-19, T-20, T-21 | planned |
+| I-01 | Management interface: engineering and security administration | E-07 | B-01 | external | in: commands, logins; out: responses | authenticated, encrypted channel with certificate login (mutual TLS), and a password for the emergency account only; command line or web not decided | see section 4; emergency account | No clear-text management protocol (planned); certificate chain and revocation checked (planned); every command authenticated, checked against the user's role with deny by default, and audited (planned); no default accounts, credentials unique per device, one emergency account whose use is reported (planned); growing delay and lockout after failed logins, never stopping measurement (planned); rate limits and host firewall (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists); if web: session, request-forgery and output-encoding protections (planned) | T-06, T-08, T-12, T-13, T-14, T-15, T-18, T-19, T-20, T-21 | planned |
 | I-02 | Update package intake for both processors, carried over I-01 | E-10 | B-01 | external | in: update packages | over I-01 | security administrator | Package signature, made with keys kept offline in hardware, checked before anything is written (planned); anti-rollback security version (planned); two system partitions with automatic fallback (planned); every update audited (planned) | T-26, T-27, T-28, T-30 | planned |
 | I-03 | SCADA/telemetry interface | E-08 | B-02 | external | out: measurements, events, health; in: session setup and interrogation, never control commands | IEC 60870-5-104 or IEC 61850 experiments, protected following IEC 62351 for the chosen protocol | certificate (device and SCADA) | Authenticated, integrity-protected sessions with device certificates (planned); replay protection within each session (planned); certificate chain and revocation checked (planned); rate limits and host firewall, network services scheduled below the monitoring application (planned); parser fuzzed and run in a separate least-privileged process (planned); compiler warnings, static analysis and sanitizer runs in CI (exists) | T-06, T-09, T-18, T-19, T-20 | planned |
 | I-04 | Time synchronisation client | E-17, E-15 | B-01 | external | in: time | authenticated time synchronisation | n/a | Authenticated synchronisation (planned); limits on clock steps, each step audited (planned); event order kept by sequence numbers and session time (exists) | T-10 | planned |
@@ -75,18 +75,34 @@ gets a row in section 2 and a threat-model revision first.
 ## 4. Roles
 
 Users act on the device through I-01 and I-07 only. Every user has an individual
-identity; there are no shared logins (T-15).
+identity; the one exception is the emergency account described below (T-15).
 
 **Where identities and roles come from.** On I-01 a user logs in with a personal
 certificate issued by the environment's certificate authority (E-15); the certificate
-carries the user's role. The device does not create users or assign roles: it holds
-the certificate authority's trust anchor, the revocation settings and its own security
-settings. At commissioning the trust anchor is installed, so the first security
-administrator is whoever holds a security-administrator certificate from that
-authority; the device ships with no account at all (T-12). How a person logs in at
-the local HMI (I-07), where presenting a certificate may not be practical, is **not
-decided yet**. If it ends up as a local PIN or password, those local credentials are
-managed by the security administrator on I-01 and protected against guessing (T-13).
+carries the user's role. The device does not create users or assign roles to people: it
+holds the certificate authority's trust anchor, the revocation settings, the permissions
+of each role and its own security settings. At commissioning the trust anchor is
+installed, so the first security administrator is whoever holds a
+security-administrator certificate from that authority. The device ships with no usable
+account (T-12).
+
+**Emergency account.** Certificates can fail as a whole: the authority is unreachable,
+its certificate expired, or the trust anchor is wrong. For that case the device has one
+local account, used on I-01 with a password:
+
+- It has the security administrator's permissions, enough to install a new trust anchor
+  or correct the revocation settings. It is not meant for daily work.
+- Its password is set at commissioning, is different on every device and must meet a
+  configurable strength policy. The operator keeps it sealed (T-12, T-13).
+- Failed logins bring a growing delay and a temporary lockout, never a permanent one, so
+  an attacker can't disable it for good. Measurement continues throughout (T-13).
+- Every use is audited and reported as a security event at once, and the password is
+  changed afterwards (T-15).
+
+**Login at the local HMI.** How a person logs in at the local HMI (I-07), where
+presenting a certificate may not be practical, is **not decided yet**. If it ends up as a
+local PIN or password, those local credentials are managed by the security administrator
+on I-01 and protected against guessing (T-13). The emergency account is not used there.
 
 The role names follow the
 IEC 62351-8 model for power-system equipment; what each role may do on this device is
@@ -97,20 +113,23 @@ this project's own design, shown in the matrix below.
 | viewer | sees status, measurements and events; changes nothing |
 | operator | also acknowledges alarms |
 | engineer | also changes detection thresholds and device settings |
-| security administrator | manages the trust anchor, revocation settings, local HMI credentials and security settings; starts updates; backs up, restores and decommissions the device |
+| security administrator | manages the trust anchor, revocation settings, role permissions, local HMI credentials and security settings; starts updates; backs up, restores and decommissions the device |
 | security auditor | reads the audit log; changes nothing |
 
-Not used:
+Other roles the IEC 62351-8 model names are not used:
 
 - **installer:** commissioning is the installation of the trust anchor (above), and
   updates are assigned to the security administrator (T-26). A separate role that
   installs software would contradict T-26.
-- **RBAC management:** roles are assigned in the certificates the environment's
-  certificate authority issues, so role management happens outside the device.
+- **RBAC management:** who holds a role is decided in the certificates the environment's
+  certificate authority issues, outside the device. What a role may do is set on the
+  device by the security administrator, so a separate role is not needed.
 
 ### Role matrix
 
-Each cell names the interfaces where the role may take the action; "—" means never.
+The **default** permissions. Each cell names the interfaces where the role may take the
+action; "—" means not allowed. A security administrator can change which permissions
+each role holds (62443-4-2 CR 2.1, enhancement 2), within the fixed limits below.
 
 | Action | viewer | operator | engineer | security administrator | security auditor |
 |---|---|---|---|---|---|
@@ -120,18 +139,30 @@ Each cell names the interfaces where the role may take the action; "—" means n
 | Change detection thresholds and device settings | — | — | I-01, I-07 | — | — |
 | Read the audit log | — | — | — | I-01 | I-01 |
 | Manage the trust anchor, revocation settings, local HMI credentials and security settings | — | — | — | I-01 | — |
+| Change which permissions each role holds | — | — | — | I-01 | — |
 | Start an update (through I-02) | — | — | — | I-01 | — |
 | Back up, restore and decommission | — | — | — | I-01 | — |
 
-Rules behind the matrix:
+**Fixed limits.** No permission change can lift these:
 
 - **Nobody edits or deletes audit records**, in any role; the audit store is
   append-only (T-16). This holds for the security administrator's lifecycle actions
   too: a restore never rewrites the audit store, and a decommission first forwards
   every audit record to the environment's collector (I-06) and records itself before
   erasing the device. Both are audited.
-- **Only the security administrator starts an update** (T-26).
-- **An operator cannot change thresholds or anyone's credentials** (T-14).
+- **Only the security administrator starts an update** (T-26) or changes role
+  permissions (T-14).
+- **The security administrator cannot change detection thresholds or device settings**,
+  and cannot grant itself that permission. The person who controls access is not the one
+  who decides what gets detected. Restoring a backup does bring back earlier settings, so
+  only a signed backup is accepted and each restore is reported as a security event.
+- **The security auditor only reads.**
+
+Rules behind the matrix:
+
+- **By default an operator cannot change thresholds or anyone's credentials** (T-14).
+- **Every change to role permissions is audited** and reported as a security event, and
+  the defaults can be restored.
 - **The HMI shows status and events without a login**; every command on it (acknowledge,
   change a setting) needs a login and the same role check as I-01 (T-11).
 - **Every command is recorded** with user, role, time and result (T-15).
@@ -150,3 +181,4 @@ The inventory is updated whenever an interface is added, changed, removed or bui
 | Version | Date | Change |
 |---|---|---|
 | 0 | 2026-12-11 | First version: the intended device's interfaces, what it does not provide, roles and role matrix. |
+| 0.1 | 2026-12-12 | One emergency account for when certificates fail; role permissions can be changed within fixed limits; I-04 belongs to the new element E-17 (time client). |

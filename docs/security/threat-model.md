@@ -1,6 +1,6 @@
 # Threat model
 
-Version 0, 2026-12-05. What the feeder-monitoring device must defend against, why, and
+Version 0.1, 2026-12-12. What the feeder-monitoring device must defend against, why, and
 how. It builds on the [security context](security-context.md) and is revised as the
 device grows (see [Review](#9-review)).
 
@@ -293,10 +293,10 @@ installation or of a process rather than of the device).
 | T-09 | E-08 | An attacker on the SCADA network sends forged reports in the device's name, or alters or replays real ones in transit. | S, T | TID-406, TID-407 | P-01 | 6.3 Medium | Authenticated, integrity-protected sessions with device certificates, following the IEC 62351 approach for the chosen protocol (planned); replay protection within each session (planned) | planned |
 | T-10 | E-17 | A spoofed or manipulated time source shifts the device clock, so event and audit timestamps are wrong and certificate checks fail or pass wrongly. | T | TID-406 | P-01 | 2.3 Low | Authenticated time synchronisation (planned); limits on clock steps, with each step audited (planned); event order kept by sequence numbers and session time, independent of the wall clock (exists) | partial |
 | T-11 | E-09 | Anyone standing at the cabinet uses the local HMI to acknowledge or suppress alarms, or to change settings, without logging in. | S, E | none | P-02, P-03 | 5.2 Medium | The HMI shows status without login; every command needs the same authentication and roles as the management interface, and is audited (planned) | planned |
-| T-12 | E-07 | Default or hard-coded credentials let anyone log in with a privileged role. | S, E | TID-311, TID-328 | P-01, P-04, P-05 | 9.3 Critical | No default accounts: the first security administrator is created at commissioning (planned); credentials and keys unique per device (planned); a release check that images contain no credentials (planned) | planned |
-| T-13 | E-07 | Weak passwords are guessed by repeated login attempts. | S | TID-314 | P-01, P-05 | 8.8 High | Growing delay and temporary lockout after failed attempts, which never stop measurement (planned); certificate login for engineers (planned); failed logins audited (planned) | planned |
-| T-14 | E-07 | A user acts beyond their role, for example an operator changes thresholds or another user's credentials, because a command misses its role check. | E | TID-312 (credential changes only) | P-02 | 7.0 High | One authorization check in front of every command, deny by default (planned); a test for every role and command pair (planned) | planned |
-| T-15 | E-07 | A user denies an action (acknowledging an alarm, changing a setting) because commands are not tied to an individual account and a trusted time. | R | none | P-02 | 5.1 Medium | Individual accounts only, no shared logins (planned); every command recorded with user, role, time and result (planned) | planned |
+| T-12 | E-07 | Default or hard-coded credentials let anyone log in with a privileged role. | S, E | TID-311, TID-328 | P-01, P-04, P-05 | 9.3 Critical | No default accounts: the device accepts no login until commissioning installs the certificate authority's trust anchor and sets a device-unique password for the single emergency account (planned); credentials and keys unique per device (planned); a release check that images contain no credentials (planned) | planned |
+| T-13 | E-07 | Weak passwords are guessed by repeated login attempts. | S | TID-314 | P-01, P-05 | 8.8 High | Growing delay and temporary lockout after failed attempts, which never stop measurement (planned); certificate login for everyday use, with a password only on the emergency account, under a configurable strength policy (planned); failed logins and every use of the emergency account audited and reported as security events (planned) | planned |
+| T-14 | E-07 | A user acts beyond their role, for example an operator changes thresholds or another user's credentials, because a command misses its role check. | E | TID-312 (credential changes only) | P-02 | 7.0 High | One authorization check in front of every command, deny by default (planned); a test for every role and command pair (planned); only the security administrator changes which permissions a role holds, each change audited, within limits no setting can lift (planned) | planned |
+| T-15 | E-07 | A user denies an action (acknowledging an alarm, changing a setting) because commands are not tied to an individual account and a trusted time. | R | none | P-02 | 5.1 Medium | Individual identities, with the emergency account as the only exception: its use is reported at once and its password changed afterwards (planned); every command recorded with user, role, time and result (planned) | planned |
 | T-16 | E-05 | Audit records are deleted or altered to hide what someone did. | R, T | TID-225 | P-01, P-02 | 6.8 Medium | Append-only audit store that no role can edit; the security auditor role only reads (planned); records forwarded to the environment's event collector (planned); records chained by hash so gaps show (planned) | planned |
 | T-17 | E-05 | Logs or audit records contain passwords, keys or session tokens that anyone who reads the logs can reuse. | I | TID-226 | P-02 | 6.9 Medium | Secrets are never logged; a test checks log output for them (planned) | planned |
 | T-18 | E-07, E-08 | A malformed protocol message exploits a memory-safety bug in a parser of the SCADA or management interface and runs code in that service. | T, E | TID-202, TID-327 | P-01, P-05 | 8.8 High | Strict compiler warnings, clang-tidy and cppcheck gates, and sanitizer test runs in CI (exists); fuzzing of every network parser (planned); parsers in a separate least-privileged process (planned) | partial |
@@ -396,6 +396,9 @@ on it (mainly T-09, T-10, T-19 and everything with Adjacent access) become more 
   (T-02, T-23, T-25) are only as strong as the hardware under them. A prototype board
   with no boot-ROM signature check or key store gets software-only versions of these
   mitigations, and this document says so for each board when the hardware is chosen.
+- **Emergency account.** It names the device's account, not a person, so the operator's
+  own procedure (who can open the sealed password, and when) has to say who used it. It
+  also leaves one password on an interface that otherwise needs a certificate.
 - **Trusted administrators.** A security administrator (P-02 at the highest role) can
   do harm with legitimate commands. Audit records forwarded off the device make it
   visible afterwards; nothing makes it impossible.
@@ -424,3 +427,4 @@ longer apply as withdrawn, and adds a row below.
 | Version | Date | Change |
 |---|---|---|
 | 0 | 2026-12-05 | First version: intended device, hardware-neutral; ATT&CK for ICS v20.1, EMB3D 2.0.x, CVSS v4.0 |
+| 0.1 | 2026-12-12 | Corrections: sub-techniques named with their parent; new element E-17 (time client) for T-10; T-18, T-19 and T-20 cover both network interfaces; T-27 and T-28 rescored without assuming the update role check. Decisions: one emergency account (T-12, T-13, T-15) and role permissions that can be changed within fixed limits (T-14). |
