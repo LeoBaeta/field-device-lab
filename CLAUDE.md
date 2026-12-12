@@ -48,8 +48,9 @@ Show the commands and their output; "should work" is not done.
   `docs:`, `build:`, `ci:`, `chore:`). Pull requests are rebase-merged, so each
   commit must build and pass on its own.
 - Never push, merge, tag or release; the maintainer does.
-- Discuss and record design decisions (an ADR in `docs/adr/`) before implementing
-  them.
+- Discuss and record design decisions (an ADR in `docs/adr/`, from
+  `docs/adr/template.md`) before implementing them. Its security review is always
+  filled in; only the maintainer accepts an ADR.
 
 ## Hard rules
 
