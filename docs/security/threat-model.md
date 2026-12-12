@@ -308,8 +308,8 @@ installation or of a process rather than of the device).
 | T-24 | E-13 | An open JTAG/SWD port or serial console gives memory access or a root shell. | E, I | TID-116, TID-119, TID-224 | P-03 | 8.3 High | Debug ports locked in production, permanently or behind authenticated debug (planned); no serial console without login (planned); enclosure opening detected and audited (planned) | planned |
 | T-25 | E-12 | Private keys or credentials are read from removed or dumped storage, letting the attacker act as the device or as an operator. | I, S | TID-108, TID-115, TID-214 | P-03 | 6.7 Medium | Device key kept in hardware: a secure element, a TPM, or a key store wrapped by the SoC's hardware-unique key (planned); secrets encrypted at rest (planned); unique keys per device, so one stolen device exposes only itself (planned) | planned |
 | T-26 | E-10 | An unsigned or wrongly verified update package is installed on either processor. | T, E | TID-211, TID-213 | P-01, P-03, P-04 | 9.3 Critical | Update packages signed with keys kept offline in hardware, and the signature checked before anything is written (planned); only the security administrator role may start an update, and every update is audited (planned) | planned |
-| T-27 | E-10 | An older version, correctly signed but vulnerable, is installed to reopen a fixed hole. | T | TID-216 | P-02, P-03 | 7.3 High | Anti-rollback: a security version in the signed metadata, checked against a counter the attacker cannot lower (planned) | planned |
-| T-28 | E-10 | An update interrupted by power loss, or a bad image, leaves the device unable to boot or without its essential functions. | D | TID-217 | P-01, P-02 | 6.8 Medium | Two system partitions with automatic fallback when the new one fails its health check (planned); tested by cutting power during updates (planned) | planned |
+| T-27 | E-10 | An older version, correctly signed but vulnerable, is installed to reopen a fixed hole. | T | TID-216 | P-02, P-03 | 7.5 High | Anti-rollback: a security version in the signed metadata, checked against a counter the attacker cannot lower (planned) | planned |
+| T-28 | E-10 | An update interrupted by power loss, or a bad image, leaves the device unable to boot or without its essential functions. | D | TID-217 | P-01, P-02 | 6.9 Medium | Two system partitions with automatic fallback when the new one fails its health check (planned); tested by cutting power during updates (planned) | planned |
 | T-29 | E-16 | A compromised dependency, CI action or build step puts malicious code into released images. | T | TID-301 | P-04 | 9.5 Critical | Dependencies pinned by version and CI actions by commit (exists); Dependabot updates for the CI actions (exists); protected main branch with required checks (exists); software bill of materials and vulnerability monitoring (planned); signed, reproducible releases (planned) | partial |
 | T-30 | E-16 | A vulnerability published in a dependency stays exploitable in installed devices, because nobody notices it or no update reaches them. | T, E | TID-210 | P-01, P-05 | 8.8 High | Vulnerability reporting policy (exists, `SECURITY.md`); dependency register with vulnerability monitoring (planned); the update mechanism of T-26 to T-28 (planned) | partial |
 
@@ -343,8 +343,8 @@ installation or of a process rather than of the device).
 | T-24 | E-13 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:N` | 8.3 High |
 | T-25 | E-12 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:H/SA:N` | 6.7 Medium |
 | T-26 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 9.3 Critical |
-| T-27 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.3 High |
-| T-28 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L` | 6.8 Medium |
+| T-27 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:L/SA:L` | 7.5 High |
+| T-28 | E-10 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L` | 6.9 Medium |
 | T-29 | E-16 | `CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 9.5 Critical |
 | T-30 | E-16 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.8 High |
 
