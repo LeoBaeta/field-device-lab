@@ -182,21 +182,21 @@ determined, well-funded version of P-01 or P-04 is level 3 and beyond.
 
 Each profile lists the techniques it would most likely use against this device. Where a
 technique belongs to several tactics, the tactic shown is the one that fits its use
-here.
+here. Sub-techniques are written as "parent: sub-technique".
 
 **P-01 remote attacker on the station network**
 
 | Technique | Tactic | Against |
 |---|---|---|
-| T0846.001 Port Scan | Discovery | E-07, E-08 |
+| T0846.001 Remote System Discovery: Port Scan | Discovery | E-07, E-08 |
 | T0888 Remote System Information Discovery | Discovery | E-07, E-08 |
 | T0842 Network Sniffing | Discovery | E-07, E-08 |
 | T0866 Exploitation of Remote Services | Initial Access | E-07, E-08 |
 | T0886 Remote Services | Initial Access | E-07 |
-| T1694.001 Default Credentials | Lateral Movement | E-07 |
+| T1694.001 Insecure Credentials: Default Credentials | Lateral Movement | E-07 |
 | T0830 Adversary-in-the-Middle | Collection | E-08, E-15 |
 | T0836 Modify Parameter | Impair Process Control | E-06 |
-| T1692.002 Reporting Message | Impair Process Control | E-08 |
+| T1692.002 Unauthorized Message: Reporting Message | Impair Process Control | E-08 |
 | T0814 Denial of Service | Inhibit Response Function | E-04, E-07, E-08 |
 | T0832 Manipulation of View | Impact | E-08 |
 | T0815 Denial of View | Impact | E-08 |
@@ -221,8 +221,8 @@ here.
 | T0864 Transient Cyber Asset | Initial Access | E-07, E-13 |
 | T0847 Replication Through Removable Media | Initial Access | E-10, E-11 |
 | T0800 Activate Firmware Update Mode | Inhibit Response Function | E-02, E-10 |
-| T1693.001 System Firmware | Persistence | E-11 |
-| T1693.002 Module Firmware | Persistence | E-02 |
+| T1693.001 Modify Firmware: System Firmware | Persistence | E-11 |
+| T1693.002 Modify Firmware: Module Firmware | Persistence | E-02 |
 | T0893 Data from Local System | Collection | E-05, E-12 |
 | T0878 Alarm Suppression | Inhibit Response Function | E-09 |
 | T0816 Device Restart/Shutdown | Inhibit Response Function | E-14 |
@@ -232,8 +232,8 @@ here.
 | Technique | Tactic | Against |
 |---|---|---|
 | T0862 Supply Chain Compromise | Initial Access | E-16 |
-| T1694.002 Hardcoded Credentials | Persistence | E-07 |
-| T1693.001 System Firmware | Persistence | E-10, E-11 |
+| T1694.002 Insecure Credentials: Hardcoded Credentials | Persistence | E-07 |
+| T1693.001 Modify Firmware: System Firmware | Persistence | E-10, E-11 |
 | T0851 Rootkit | Evasion | E-11 |
 | T0849 Masquerading | Evasion | E-16 |
 
@@ -241,9 +241,9 @@ here.
 
 | Technique | Tactic | Against |
 |---|---|---|
-| T0846.001 Port Scan | Discovery | E-07, E-08 |
+| T0846.001 Remote System Discovery: Port Scan | Discovery | E-07, E-08 |
 | T0866 Exploitation of Remote Services | Lateral Movement | E-07, E-08 |
-| T1694.001 Default Credentials | Lateral Movement | E-07 |
+| T1694.001 Insecure Credentials: Default Credentials | Lateral Movement | E-07 |
 | T0867 Lateral Tool Transfer | Lateral Movement | E-11 |
 | T0814 Denial of Service | Inhibit Response Function | E-07, E-08 |
 | T0809 Data Destruction | Inhibit Response Function | E-05, E-06 |
