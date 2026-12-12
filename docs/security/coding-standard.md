@@ -12,6 +12,13 @@ and [C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-stan
 coding standards, which are free to read. A few restrictions common in embedded work are
 added. This is a chosen subset: the project claims no conformance with SEI CERT or MISRA.
 
+**Why 25 rules.** They are the ones that make sense for the code and the design as they are
+now. SEI CERT C++ alone has 83 rules, and many concern features this code does not use.
+Coverage grows when the project needs it: with the first parser of outside input, with
+threads, with new language features, or when a bug shows that a rule is missing. A possible
+next step is to assess the code against all SEI CERT C++ rules of level 1, the most
+important ones.
+
 The measurement node's firmware gets its own rules when its language and operating system
 are chosen.
 
