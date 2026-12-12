@@ -1,0 +1,11 @@
+// rule: C-13
+// expect: compiler -Wswitch-enum
+enum class State { idle, running, failed };
+
+int code(State state)
+{
+    switch (state) {
+    case State::idle: return 0;
+    default: return 1;
+    }
+}

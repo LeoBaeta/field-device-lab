@@ -1,0 +1,5 @@
+// rule: C-18
+// expect: clang-tidy cert-env33-c
+#include <cstdlib>
+
+int run() { return std::system("true"); }

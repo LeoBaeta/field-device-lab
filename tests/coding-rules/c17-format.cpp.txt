@@ -1,0 +1,5 @@
+// rule: C-17
+// expect: compiler -Wformat-nonliteral
+#include <cstdio>
+
+void print(const char* text) { (void)std::printf(text, 1); }

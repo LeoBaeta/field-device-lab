@@ -1,0 +1,6 @@
+// rule: C-02
+// expect: clang-tidy cppcoreguidelines-pro-type-reinterpret-cast
+const unsigned char* bytes(const int* value)
+{
+    return reinterpret_cast<const unsigned char*>(value);
+}

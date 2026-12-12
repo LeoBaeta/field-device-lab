@@ -1,0 +1,3 @@
+// rule: C-17
+// expect: clang-tidy cert-dcl50-cpp
+void log(const char* format, ...) { (void)format; }

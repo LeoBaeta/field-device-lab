@@ -1,0 +1,5 @@
+// rule: C-12
+// expect: clang-tidy cert-err58-cpp
+#include <string>
+
+const std::string name = "a text long enough to need memory from the heap";

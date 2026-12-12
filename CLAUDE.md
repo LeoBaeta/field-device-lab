@@ -22,7 +22,8 @@ Before calling a change done, also run the strict presets CI runs:
   `conan/profiles/gcc-release`);
 - `gcc-tsan` under `setarch "$(uname -m)" -R ctest --preset gcc-tsan` (see README);
 - the static-analysis gate: `cmake --preset clang-debug` then
-  `tools/static-analysis.sh build/clang/Debug`.
+  `tools/static-analysis.sh build/clang/Debug` and
+  `tools/test-coding-rules.py build/clang/Debug`.
 
 Show the commands and their output; "should work" is not done.
 
@@ -33,6 +34,7 @@ Show the commands and their output; "should work" is not done.
 | `include/field_device/`, `src/` | the `field_device_core` library: domain types, validation, voltage-sag detector, built-in scenario |
 | `app/` | the `grid-monitor` executable: a thin CLI over the core, JSON Lines output |
 | `tests/unit/` | GoogleTest unit tests |
+| `tests/coding-rules/` | files with one deliberate mistake each; they prove the coding rules are enforced |
 | `tests/integration/` | process tests: golden output, environment independence, imported-symbol scan |
 | `cmake/`, `CMakePresets.json`, `conan/profiles/` | build options, presets, Conan host profiles |
 | `docs/adr/` | architecture decision records |
@@ -54,6 +56,8 @@ Show the commands and their output; "should work" is not done.
 
 ## Hard rules
 
+- Follow the [secure coding standard](docs/security/coding-standard.md). Check the rules
+  marked "review" yourself, and name any deviation in the pull request.
 - Never weaken, skip or delete a test, or edit a golden file
   (`tests/integration/*.jsonl`), to make a check pass. A golden-file change must be
   explained in the commit message.

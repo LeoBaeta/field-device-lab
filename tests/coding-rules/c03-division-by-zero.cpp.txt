@@ -1,0 +1,7 @@
+// rule: C-03
+// expect: cppcheck zerodiv
+int divide()
+{
+    const int zero = 0;
+    return 10 / zero;
+}

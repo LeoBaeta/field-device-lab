@@ -1,0 +1,7 @@
+// rule: C-06
+// expect: clang-tidy cppcoreguidelines-owning-memory
+void leak()
+{
+    int* value = new int(1);
+    *value = 2;
+}

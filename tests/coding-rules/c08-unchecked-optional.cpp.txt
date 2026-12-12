@@ -1,0 +1,5 @@
+// rule: C-08
+// expect: clang-tidy bugprone-unchecked-optional-access
+#include <optional>
+
+int unchecked(const std::optional<int>& value) { return *value; }

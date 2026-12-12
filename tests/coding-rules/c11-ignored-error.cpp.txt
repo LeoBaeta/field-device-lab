@@ -1,0 +1,5 @@
+// rule: C-11
+// expect: clang-tidy cert-err33-c
+#include <cstdio>
+
+void save(std::FILE* file) { std::fflush(file); }

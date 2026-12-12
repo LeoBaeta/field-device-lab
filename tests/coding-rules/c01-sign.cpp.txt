@@ -1,0 +1,3 @@
+// rule: C-01
+// expect: compiler -Wsign-conversion
+unsigned widen(int value) { return value; }

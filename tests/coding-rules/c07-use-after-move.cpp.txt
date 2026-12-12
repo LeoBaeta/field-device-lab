@@ -1,0 +1,11 @@
+// rule: C-07
+// expect: clang-tidy bugprone-use-after-move
+#include <cstddef>
+#include <string>
+#include <utility>
+
+std::size_t moved(std::string text)
+{
+    const std::string taken = std::move(text);
+    return taken.size() + text.size();
+}

@@ -1,0 +1,5 @@
+// rule: C-10
+// expect: clang-tidy cert-err34-c
+#include <cstdlib>
+
+int parse(const char* text) { return std::atoi(text); }
