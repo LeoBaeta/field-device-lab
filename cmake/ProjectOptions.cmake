@@ -21,6 +21,25 @@ function(field_device_apply_warnings target)
                 -Wall
                 -Wextra
                 -Wpedantic
+                # Rules of docs/security/coding-standard.md that the compiler checks.
+                -Wconversion
+                -Wsign-conversion
+                -Wdouble-promotion
+                -Wold-style-cast
+                -Wcast-align
+                -Wshadow
+                -Wswitch-enum
+                -Wimplicit-fallthrough
+                -Wnull-dereference
+                -Wnon-virtual-dtor
+                -Woverloaded-virtual
+                -Wformat=2
+                -Wundef
+            >
+            # GCC only: Clang does not know these.
+            $<$<COMPILE_LANG_AND_ID:CXX,GNU>:
+                -Wduplicated-cond
+                -Wlogical-op
             >
     )
 
