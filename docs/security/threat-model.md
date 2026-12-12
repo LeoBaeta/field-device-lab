@@ -81,6 +81,7 @@ flowchart TB
             MGMT["E-07 management interface"]
             UPD["E-10 update mechanism"]
             SCADAIF["E-08 SCADA/telemetry interface"]
+            TIMEC["E-17 time client"]
         end
         subgraph CORE["Application processor core<br/>E-11 boot chain and OS"]
             CFG[("E-06 configuration store")]
@@ -90,7 +91,8 @@ flowchart TB
         end
     end
     ENG -- "commands · login" --> MGMT
-    ENV -- "time · certificates" --> MGMT
+    ENV -- "certificates" --> MGMT
+    ENV -- "time" --> TIMEC
     PIPE -- "signed images" --> UPD
     SCADAIF -- "reports" --> SCADA
     MGMT -- "settings · users" --> CFG
@@ -151,6 +153,7 @@ its roles and protections.
 | E-14 | Health output (the "device healthy" contact) and fail state | the monitoring application; a stopped or compromised service | planned |
 | E-15 | Environment services the device relies on: time source, certificate authority, security-event collector | management network (B-01) | outside the device |
 | E-16 | Build and release pipeline: source, third-party dependencies, CI, release signing | contributors, dependencies, CI services | partial (CI exists; release signing planned) |
+| E-17 | Time client: sets the device clock from the environment's time source | management network (B-01) | planned |
 
 ### Trust boundaries
 
@@ -194,7 +197,7 @@ here. Sub-techniques are written as "parent: sub-technique".
 | T0866 Exploitation of Remote Services | Initial Access | E-07, E-08 |
 | T0886 Remote Services | Initial Access | E-07 |
 | T1694.001 Insecure Credentials: Default Credentials | Lateral Movement | E-07 |
-| T0830 Adversary-in-the-Middle | Collection | E-08, E-15 |
+| T0830 Adversary-in-the-Middle | Collection | E-08, E-17 |
 | T0836 Modify Parameter | Impair Process Control | E-06 |
 | T1692.002 Unauthorized Message: Reporting Message | Impair Process Control | E-08 |
 | T0814 Denial of Service | Inhibit Response Function | E-04, E-07, E-08 |
@@ -288,17 +291,17 @@ installation or of a process rather than of the device).
 | T-07 | E-05 | Filling the event or audit store (an event storm, repeated failed logins) stops recording or crashes the service that writes to it. | D | TID-222 | P-01, P-02 | 7.1 High | Bounded stores on their own partition with a defined policy when full: oldest events overwritten and counted, a full audit store raised as an alarm, measurement never stopped (planned) | planned |
 | T-08 | E-07 | An unauthenticated request on the management interface changes detection thresholds, so sags stop being reported. | T, E | TID-310 | P-01, P-05 | 7.2 High | Every command authenticated and checked against the user's role (planned); configuration changes audited and reported to SCADA as an event (planned) | planned |
 | T-09 | E-08 | An attacker on the SCADA network sends forged reports in the device's name, or alters or replays real ones in transit. | S, T | TID-406, TID-407 | P-01 | 6.3 Medium | Authenticated, integrity-protected sessions with device certificates, following the IEC 62351 approach for the chosen protocol (planned); replay protection within each session (planned) | planned |
-| T-10 | E-15 | A spoofed or manipulated time source shifts the device clock, so event and audit timestamps are wrong and certificate checks fail or pass wrongly. | T | TID-406 | P-01 | 2.3 Low | Authenticated time synchronisation (planned); limits on clock steps, with each step audited (planned); event order kept by sequence numbers and session time, independent of the wall clock (exists) | partial |
+| T-10 | E-17 | A spoofed or manipulated time source shifts the device clock, so event and audit timestamps are wrong and certificate checks fail or pass wrongly. | T | TID-406 | P-01 | 2.3 Low | Authenticated time synchronisation (planned); limits on clock steps, with each step audited (planned); event order kept by sequence numbers and session time, independent of the wall clock (exists) | partial |
 | T-11 | E-09 | Anyone standing at the cabinet uses the local HMI to acknowledge or suppress alarms, or to change settings, without logging in. | S, E | none | P-02, P-03 | 5.2 Medium | The HMI shows status without login; every command needs the same authentication and roles as the management interface, and is audited (planned) | planned |
 | T-12 | E-07 | Default or hard-coded credentials let anyone log in with a privileged role. | S, E | TID-311, TID-328 | P-01, P-04, P-05 | 9.3 Critical | No default accounts: the first security administrator is created at commissioning (planned); credentials and keys unique per device (planned); a release check that images contain no credentials (planned) | planned |
 | T-13 | E-07 | Weak passwords are guessed by repeated login attempts. | S | TID-314 | P-01, P-05 | 8.8 High | Growing delay and temporary lockout after failed attempts, which never stop measurement (planned); certificate login for engineers (planned); failed logins audited (planned) | planned |
-| T-14 | E-07 | A user acts beyond their role, for example an operator changes thresholds or another user's credentials, because a command misses its role check. | E | TID-312 | P-02 | 7.0 High | One authorization check in front of every command, deny by default (planned); a test for every role and command pair (planned) | planned |
+| T-14 | E-07 | A user acts beyond their role, for example an operator changes thresholds or another user's credentials, because a command misses its role check. | E | TID-312 (credential changes only) | P-02 | 7.0 High | One authorization check in front of every command, deny by default (planned); a test for every role and command pair (planned) | planned |
 | T-15 | E-07 | A user denies an action (acknowledging an alarm, changing a setting) because commands are not tied to an individual account and a trusted time. | R | none | P-02 | 5.1 Medium | Individual accounts only, no shared logins (planned); every command recorded with user, role, time and result (planned) | planned |
 | T-16 | E-05 | Audit records are deleted or altered to hide what someone did. | R, T | TID-225 | P-01, P-02 | 6.8 Medium | Append-only audit store that no role can edit; the security auditor role only reads (planned); records forwarded to the environment's event collector (planned); records chained by hash so gaps show (planned) | planned |
 | T-17 | E-05 | Logs or audit records contain passwords, keys or session tokens that anyone who reads the logs can reuse. | I | TID-226 | P-02 | 6.9 Medium | Secrets are never logged; a test checks log output for them (planned) | planned |
-| T-18 | E-08 | A malformed protocol message exploits a memory-safety bug in a parser of the SCADA or management interface and runs code in that service. | T, E | TID-202, TID-327 | P-01, P-05 | 8.8 High | Strict compiler warnings, clang-tidy and cppcheck gates, and sanitizer test runs in CI (exists); fuzzing of every network parser (planned); parsers in a separate least-privileged process (planned) | partial |
-| T-19 | E-08 | Weak certificate checks (any certificate accepted, revocation ignored) let an attacker pose as SCADA or as an engineer. | S | TID-316 | P-01 | 7.6 High | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned) | planned |
-| T-20 | E-07 | Credentials, configuration or measurements sent in clear text are read on the network. | I | TID-408 | P-01 | 6.0 Medium | Management only over encrypted, authenticated channels, with no clear-text management protocol (planned); SCADA traffic protected as in T-09 (planned) | planned |
+| T-18 | E-07, E-08 | A malformed protocol message exploits a memory-safety bug in a parser of the SCADA or management interface and runs code in that service. | T, E | TID-202, TID-327 | P-01, P-05 | 8.8 High | Strict compiler warnings, clang-tidy and cppcheck gates, and sanitizer test runs in CI (exists); fuzzing of every network parser (planned); parsers in a separate least-privileged process (planned) | partial |
+| T-19 | E-07, E-08 | Weak certificate checks (any certificate accepted, revocation ignored) let an attacker pose as SCADA or as an engineer. | S | TID-316 | P-01 | 7.6 High | Full chain validation to the environment's CA, with revocation checks (planned); tests with expired, wrong-issuer and revoked certificates (planned) | planned |
+| T-20 | E-07, E-08 | Credentials, configuration or measurements sent in clear text are read on the network. | I | TID-408 | P-01 | 6.0 Medium | Management only over encrypted, authenticated channels, with no clear-text management protocol (planned); SCADA traffic protected as in T-09 (planned) | planned |
 | T-21 | E-07 | If the management interface is a web application, session hijacking, cross-site request forgery or script injection lets an attacker act as a logged-in engineer. | S, T, E | TID-319, TID-321, TID-322 | P-01 | 7.3 High | The interface style is not decided; a command-line interface over an authenticated channel avoids this class (planned); if it is web, standard session, request-forgery and output-encoding protections (planned) | planned |
 | T-22 | E-11 | An attacker who controls one network service gains root through a kernel bug, a misconfiguration or tools left in the image, and then controls the whole device. | E | TID-204, TID-205, TID-219 | P-01, P-05 | 9.2 Critical | Each service runs as its own user with only the capabilities it needs and a restricted view of the filesystem (planned); production image without shell login, compilers or debuggers (planned); kernel kept updated (planned) | planned |
 | T-23 | E-11 | A modified bootloader, kernel or root filesystem written to the storage boots, giving persistent control. | T | TID-111, TID-201 | P-03, P-04 | 8.4 High | Verified boot from a hardware root of trust: a signed bootloader checked by the boot ROM, a signed kernel and an integrity-checked root filesystem (planned); boot only from internal storage (planned); some two-chip prototype boards cannot anchor this in hardware (see section 8) | planned |
@@ -323,7 +326,7 @@ installation or of a process rather than of the device).
 | T-07 | E-05 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:H/SC:N/SI:N/SA:N` | 7.1 High |
 | T-08 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.2 High |
 | T-09 | E-08 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:H/SA:N` | 6.3 Medium |
-| T-10 | E-15 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:L/SC:N/SI:L/SA:N` | 2.3 Low |
+| T-10 | E-17 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:L/SC:N/SI:L/SA:N` | 2.3 Low |
 | T-11 | E-09 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 5.2 Medium |
 | T-12 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 9.3 Critical |
 | T-13 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.8 High |
@@ -331,9 +334,9 @@ installation or of a process rather than of the device).
 | T-15 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N` | 5.1 Medium |
 | T-16 | E-05 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N` | 6.8 Medium |
 | T-17 | E-05 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | 6.9 Medium |
-| T-18 | E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.8 High |
-| T-19 | E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:L/SA:N` | 7.6 High |
-| T-20 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | 6.0 Medium |
+| T-18 | E-07, E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.8 High |
+| T-19 | E-07, E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:L/SA:N` | 7.6 High |
+| T-20 | E-07, E-08 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | 6.0 Medium |
 | T-21 | E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:A/VC:H/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.3 High |
 | T-22 | E-11 | `CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 9.2 Critical |
 | T-23 | E-11 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.4 High |
