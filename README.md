@@ -143,6 +143,22 @@ catch the mistakes it names, run:
 tools/test-coding-rules.py build/clang/Debug
 ```
 
+### Dependencies
+
+Every third-party component is listed in the
+[dependency register](docs/security/dependencies.toml). Add a new one there in the same
+change.
+
+```bash
+tools/dependencies.py check                        # register against what is really used
+tools/dependencies.py sbom build/sbom/sbom.cdx.json # what ships in the device (CycloneDX)
+tools/dependencies.py scan                         # known vulnerabilities (needs a network)
+```
+
+CI runs the first two and attaches the SBOM to each run. The
+[vulnerability scan](.github/workflows/vulnerability-scan.yml) runs weekly and when a
+dependency changes.
+
 ### Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests the strict

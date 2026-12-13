@@ -64,7 +64,8 @@ Show the commands and their output; "should work" is not done.
 - `grid-monitor` stays deterministic: no clocks, random sources, file, network or
   environment access in its code path. The imported-symbol test enforces this; don't
   remove entries from its deny list to get around it.
-- No new dependencies without asking first. CMake never downloads dependencies or
+- No new dependencies without asking first; register each one in
+  `docs/security/dependencies.toml` in the same change (`tools/dependencies.py check`). CMake never downloads dependencies or
   calls Conan.
 - No secrets, keys or certificates in the repository, not even for tests.
 - Disabling a clang-tidy check or adding a cppcheck suppression needs a reason in the

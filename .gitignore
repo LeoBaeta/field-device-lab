@@ -31,6 +31,9 @@ compile_commands.json
 *.gcno
 *.gcov
 
+# Python bytecode of the scripts in tools/
+__pycache__/
+
 # Editor and operating-system state
 .idea/
 .vscode/
