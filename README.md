@@ -171,6 +171,12 @@ CI runs the first two and attaches the SBOM to each run. The
 [vulnerability scan](.github/workflows/vulnerability-scan.yml) runs weekly and when a
 dependency changes.
 
+### Releases
+
+A release carries checksums, a tag signed by the maintainer and build provenance signed by
+GitHub. [docs/releasing.md](docs/releasing.md) explains how to verify a download and how a
+release is made.
+
 ### Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests the strict
