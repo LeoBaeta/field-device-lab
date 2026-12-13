@@ -143,6 +143,18 @@ catch the mistakes it names, run:
 tools/test-coding-rules.py build/clang/Debug
 ```
 
+### Compiler hardening
+
+Every build except the sanitizer ones uses the compiler's protections against exploits
+([list and reasons](docs/security/compiler-hardening.md)). The option behind them is
+`FIELD_DEVICE_HARDENING`, on by default. To check a finished build:
+
+```bash
+tools/check-hardening.py build/Release
+```
+
+It needs `checksec` (`sudo apt install checksec` on Ubuntu).
+
 ### Dependencies
 
 Every third-party component is listed in the
@@ -164,7 +176,8 @@ dependency changes.
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests the strict
 presets on every push and pull request to `main`: `gcc-release`, `gcc-asan`, `gcc-tsan`
 (under `setarch`, as above), `clang-debug` and `clang-tsan`, plus a static-analysis
-job that runs `tools/static-analysis.sh` and `tools/test-coding-rules.py`. Each job runs the same
+job that runs `tools/static-analysis.sh` and `tools/test-coding-rules.py`. The
+`gcc-release` and `clang-debug` jobs also check the hardening. Each job runs the same
 Conan install and preset commands as a local build, on Ubuntu 24.04 (GCC 13, Clang 18),
 with the Conan package cache kept between runs. The workflow has a read-only token and
 pins third-party actions to commit SHAs.

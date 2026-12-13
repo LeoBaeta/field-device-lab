@@ -23,7 +23,9 @@ Before calling a change done, also run the strict presets CI runs:
 - `gcc-tsan` under `setarch "$(uname -m)" -R ctest --preset gcc-tsan` (see README);
 - the static-analysis gate: `cmake --preset clang-debug` then
   `tools/static-analysis.sh build/clang/Debug` and
-  `tools/test-coding-rules.py build/clang/Debug`.
+  `tools/test-coding-rules.py build/clang/Debug`;
+- the hardening check: `tools/check-hardening.py build/Release`, and the same for
+  `build/clang/Debug`.
 
 Show the commands and their output; "should work" is not done.
 
@@ -65,8 +67,8 @@ Show the commands and their output; "should work" is not done.
   environment access in its code path. The imported-symbol test enforces this; don't
   remove entries from its deny list to get around it.
 - No new dependencies without asking first; register each one in
-  `docs/security/dependencies.toml` in the same change (`tools/dependencies.py check`). CMake never downloads dependencies or
-  calls Conan.
+  `docs/security/dependencies.toml` in the same change (`tools/dependencies.py check`).
+  CMake never downloads dependencies or calls Conan.
 - No secrets, keys or certificates in the repository, not even for tests.
 - Disabling a clang-tidy check or adding a cppcheck suppression needs a reason in the
   same file; suppress single findings inline with the check name, never a bare
