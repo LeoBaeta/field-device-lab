@@ -1,0 +1,2 @@
+# Public keys whose signature on a release tag is accepted (format: ssh-keygen(1),
+# ALLOWED SIGNERS). Only public keys belong here. How a key is replaced: docs/releasing.md.

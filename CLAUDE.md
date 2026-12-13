@@ -69,7 +69,9 @@ Show the commands and their output; "should work" is not done.
 - No new dependencies without asking first; register each one in
   `docs/security/dependencies.toml` in the same change (`tools/dependencies.py check`).
   CMake never downloads dependencies or calls Conan.
-- No secrets, keys or certificates in the repository, not even for tests.
+- No secrets, private keys or certificates in the repository, not even for tests (a test
+  makes its own key when it runs). The only public keys are those in
+  `docs/security/allowed_signers`; only the maintainer changes that file.
 - Disabling a clang-tidy check or adding a cppcheck suppression needs a reason in the
   same file; suppress single findings inline with the check name, never a bare
   `NOLINT`.
