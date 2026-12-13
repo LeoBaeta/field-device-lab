@@ -86,3 +86,39 @@ if(FIELD_DEVICE_SANITIZERS)
     )
     add_link_options(-fsanitize=${FIELD_DEVICE_SANITIZERS})
 endif()
+
+# Compiler hardening for every target defined after this file is included
+# (docs/security/compiler-hardening.md says what each option does). Requested here, not left
+# to the compiler's defaults: those differ between Ubuntu's GCC, Clang and an SDK.
+# tools/check-hardening.py checks the result and must list the same options.
+option(FIELD_DEVICE_HARDENING "Build with the compiler's exploit protections" ON)
+
+# Sanitizers find the same mistakes in their own way, and fortified functions hide some of
+# them from AddressSanitizer, so a sanitizer build is never hardened.
+if(FIELD_DEVICE_HARDENING AND NOT FIELD_DEVICE_SANITIZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+        message(FATAL_ERROR "FIELD_DEVICE_HARDENING needs GCC or Clang")
+    endif()
+
+    # Compile as position-independent code and link programs with -pie.
+    include(CheckPIESupported)
+    check_pie_supported(LANGUAGES CXX)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+    add_compile_options(
+        -fstack-protector-strong
+        -fstack-clash-protection
+        -ftrivial-auto-var-init=zero
+        -D_GLIBCXX_ASSERTIONS
+        # glibc refuses _FORTIFY_SOURCE without optimisation. Undefine it first: some
+        # compilers predefine another level.
+        $<$<NOT:$<CONFIG:Debug>>:-U_FORTIFY_SOURCE>
+        $<$<NOT:$<CONFIG:Debug>>:-D_FORTIFY_SOURCE=3>
+    )
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$")
+        add_compile_options(-fcf-protection=full)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+        add_compile_options(-mbranch-protection=standard)
+    endif()
+    add_link_options(-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack)
+endif()

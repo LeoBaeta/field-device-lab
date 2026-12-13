@@ -9,6 +9,11 @@ add_executable(field-device-unit-tests
     unit/voltage_sag_test.cpp
 )
 
+# Sanitizer builds are not hardened (cmake/ProjectOptions.cmake).
+if(NOT FIELD_DEVICE_SANITIZERS)
+    target_sources(field-device-unit-tests PRIVATE unit/hardening_test.cpp)
+endif()
+
 target_link_libraries(field-device-unit-tests
     PRIVATE
         field_device::core
