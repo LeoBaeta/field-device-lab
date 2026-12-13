@@ -98,6 +98,15 @@ licence = "MIT"
 maintained = "yes (checked 2026-12-13)"
 watched = "Dependabot"
 
+[[dependency]]
+name = "actions/attest"
+source = "github-action"
+ships = false
+purpose = "release workflow: signs the build provenance"
+licence = "MIT"
+maintained = "yes (checked 2026-12-13)"
+watched = "Dependabot"
+
 # Known vulnerabilities we accept for now. Each needs a reason and a review date; the scan
 # fails when the date has passed or the entry is no longer needed.
 #
