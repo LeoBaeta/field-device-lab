@@ -63,10 +63,10 @@ maintained = "yes: Ubuntu 24.04 LTS"
 watched = "Ubuntu security updates; not in the scan or the SBOM"
 
 [[dependency]]
-name = "CMake, Ninja, clang-tidy, cppcheck, Python"
+name = "CMake, Ninja, clang-tidy, cppcheck, checksec, Python"
 source = "ubuntu"
 ships = false
-purpose = "building, static analysis and the scripts in tools/"
+purpose = "building, static analysis, the hardening check and the scripts in tools/"
 licence = "various open-source licences"
 maintained = "yes: Ubuntu 24.04 LTS"
 watched = "Ubuntu security updates; not in the scan"

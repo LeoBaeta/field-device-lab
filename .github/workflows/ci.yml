@@ -37,6 +37,7 @@ jobs:
         include:
           - preset: gcc-release
             profile: gcc-release
+            hardened-build: build/Release
           # Sanitizer presets reuse the Debug Conan install of their compiler.
           - preset: gcc-asan
             profile: gcc-debug
@@ -46,6 +47,7 @@ jobs:
             test-wrapper: setarch "$(uname -m)" -R
           - preset: clang-debug
             profile: clang-debug
+            hardened-build: build/clang/Debug
           - preset: clang-tsan
             profile: clang-debug
 
@@ -89,6 +91,13 @@ jobs:
 
       - name: Test
         run: ${{ matrix.test-wrapper }} ctest --preset "${{ matrix.preset }}"
+
+      # Sanitizer builds are not hardened; the other builds must be.
+      - name: Check the compiler hardening
+        if: matrix.hardened-build
+        run: |
+          sudo apt-get install --yes --no-install-recommends checksec
+          tools/check-hardening.py "${{ matrix.hardened-build }}"
 
   static-analysis:
     name: clang-tidy and cppcheck
@@ -148,7 +157,7 @@ jobs:
           pipx install "conan==${CONAN_VERSION}"
           conan profile detect --force
 
-      - name: Test the dependency tool
+      - name: Test the dependency and hardening tools
         run: python3 -m unittest discover -s tests/tools
 
       - name: Compare the register with what is used
