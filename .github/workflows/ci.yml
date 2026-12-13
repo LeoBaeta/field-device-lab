@@ -130,3 +130,36 @@ jobs:
       # The deliberate mistakes in tests/coding-rules must still be caught.
       - name: Test the coding rules
         run: tools/test-coding-rules.py build/clang/Debug
+
+  dependencies:
+    name: dependency register and SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The SBOM names the version from the latest tag.
+          fetch-depth: 0
+
+      - name: Install Conan
+        run: |
+          pipx install "conan==${CONAN_VERSION}"
+          conan profile detect --force
+
+      - name: Test the dependency tool
+        run: python3 -m unittest discover -s tests/tools
+
+      - name: Compare the register with what is used
+        run: tools/dependencies.py check
+
+      - name: Write the SBOM
+        run: tools/dependencies.py sbom build/sbom/field-device-lab.cdx.json
+
+      - name: Attach the SBOM to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: build/sbom/field-device-lab.cdx.json
+          if-no-files-found: error

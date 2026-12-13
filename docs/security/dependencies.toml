@@ -1,0 +1,108 @@
+# Dependency register: every third-party component that reaches the device, the build or
+# CI, and how we hear about its vulnerabilities. Part of the answer to T-29 and T-30 of the
+# threat model (threat-model.md).
+#
+# A new dependency is registered in the same change that adds it. CI compares this file
+# with what Conan resolves and with the actions the workflows use:
+#   tools/dependencies.py check     register against reality
+#   tools/dependencies.py sbom F    the list of what ships, as CycloneDX
+#   tools/dependencies.py scan      known vulnerabilities, weekly in CI
+#
+# Fields
+#   source      conan | github-action | ubuntu | pip
+#   ships       true if it becomes part of the device software
+#   maintained  is it still maintained, and when that was checked (look again yearly)
+#   watched     how a new vulnerability reaches us
+#   tag         the version's tag in the repository; entries with a tag are scanned
+#
+# Versions of actions are in the workflows, pinned by commit; Dependabot updates them.
+
+[[dependency]]
+name = "nlohmann_json"
+version = "3.12.0"
+source = "conan"
+ships = true
+purpose = "diagnostic JSON output of grid-monitor"
+licence = "MIT"
+repository = "https://github.com/nlohmann/json"
+tag = "v3.12.0"
+maintained = "yes: active repository, latest release in use (checked 2026-12-13)"
+watched = "weekly scan"
+
+[[dependency]]
+name = "gtest"
+version = "1.17.0"
+source = "conan"
+ships = false
+purpose = "unit tests"
+licence = "BSD-3-Clause"
+repository = "https://github.com/google/googletest"
+tag = "v1.17.0"
+maintained = "yes: active repository, 1.18.0 is available (checked 2026-12-13)"
+watched = "weekly scan"
+
+[[dependency]]
+name = "conan"
+version = "2.31.2"
+source = "pip"
+ships = false
+purpose = "fetches and builds the libraries above, writes the SBOM"
+licence = "MIT"
+repository = "https://github.com/conan-io/conan"
+tag = "2.31.2"
+maintained = "yes (checked 2026-12-13)"
+watched = "weekly scan"
+
+[[dependency]]
+name = "GCC 13 and Clang 18, with their C++ runtime"
+source = "ubuntu"
+ships = true
+purpose = "compilers; the standard library becomes part of the program or its system"
+licence = "GPL-3.0 with the GCC runtime exception; Apache-2.0 with the LLVM exception"
+maintained = "yes: Ubuntu 24.04 LTS"
+watched = "Ubuntu security updates; not in the scan or the SBOM"
+
+[[dependency]]
+name = "CMake, Ninja, clang-tidy, cppcheck, Python"
+source = "ubuntu"
+ships = false
+purpose = "building, static analysis and the scripts in tools/"
+licence = "various open-source licences"
+maintained = "yes: Ubuntu 24.04 LTS"
+watched = "Ubuntu security updates; not in the scan"
+
+[[dependency]]
+name = "actions/checkout"
+source = "github-action"
+ships = false
+purpose = "CI: fetches the source"
+licence = "MIT"
+maintained = "yes (checked 2026-12-13)"
+watched = "Dependabot"
+
+[[dependency]]
+name = "actions/cache"
+source = "github-action"
+ships = false
+purpose = "CI: keeps Conan packages between runs"
+licence = "MIT"
+maintained = "yes (checked 2026-12-13)"
+watched = "Dependabot"
+
+[[dependency]]
+name = "actions/upload-artifact"
+source = "github-action"
+ships = false
+purpose = "CI: attaches the SBOM to the run"
+licence = "MIT"
+maintained = "yes (checked 2026-12-13)"
+watched = "Dependabot"
+
+# Known vulnerabilities we accept for now. Each needs a reason and a review date; the scan
+# fails when the date has passed or the entry is no longer needed.
+#
+# [[accepted]]
+# dependency = "name"
+# id = "CVE-YYYY-NNNN"
+# reason = "why it does not affect this project"
+# review_by = 2027-01-31
