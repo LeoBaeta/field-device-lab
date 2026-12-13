@@ -127,6 +127,14 @@ class ScanTest(unittest.TestCase):
         self.assertIn("nothing", self.scan({"dependency": [], "accepted": []}))
 
 
+class LicenceTest(unittest.TestCase):
+    def test_every_shipped_library_has_a_licence_text(self):
+        self.assertEqual(deps.licence_problems(REGISTER, {"jsonlib"}), [])
+
+    def test_shipped_library_without_licence_text_is_reported(self):
+        self.assertIn("jsonlib", "".join(deps.licence_problems(REGISTER, set())))
+
+
 class ReadingTest(unittest.TestCase):
     def test_conan_graph(self):
         def node(ref, context="host", test=False):
