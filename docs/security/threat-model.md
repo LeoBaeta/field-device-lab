@@ -1,6 +1,6 @@
 # Threat model
 
-Version 0.4, 2026-12-12. What the feeder-monitoring device must defend against, why, and
+Version 0.5, 2026-12-13. What the feeder-monitoring device must defend against, why, and
 how. It builds on the [security context](security-context.md) and is revised as the
 device grows (see [Review](#9-review)).
 
@@ -328,8 +328,8 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-26 | E-10 | An unsigned or wrongly verified update package, sent over a management connection or read from a USB stick, is installed on either processor. | T, E | TID-211, TID-213 | P-01, P-03, P-04 | 9.3 Critical | Update packages signed with keys kept offline in hardware, and the signature checked before anything is written (planned); only the security administrator role may start an update, and every update is audited (planned) | planned |
 | T-27 | E-10 | An older version, correctly signed but vulnerable, is installed to reopen a fixed hole. | T | TID-216 | P-02, P-03 | 7.5 High | Anti-rollback: a security version in the signed metadata, checked against a counter the attacker cannot lower (planned) | planned |
 | T-28 | E-10 | An update interrupted by power loss, or a bad image, leaves the device unable to boot or without its essential functions. | D | TID-217 | P-01, P-02 | 6.9 Medium | Two system partitions with automatic fallback when the new one fails its health check (planned); tested by cutting power during updates (planned) | planned |
-| T-29 | E-16 | A compromised dependency, CI action or build step puts malicious code into released images. | T | TID-301 | P-04 | 9.5 Critical | Dependencies pinned by version and CI actions by commit (exists); Dependabot updates for the CI actions (exists); protected main branch with required checks (exists); software bill of materials and vulnerability monitoring (planned); signed, reproducible releases (planned) | partial |
-| T-30 | E-16 | A vulnerability published in a dependency stays exploitable in installed devices, because nobody notices it or no update reaches them. | T, E | TID-210 | P-01, P-05 | 8.8 High | Vulnerability reporting policy (exists, `SECURITY.md`); dependency register with vulnerability monitoring (planned); the update mechanism of T-26 to T-28 (planned) | partial |
+| T-29 | E-16 | A compromised dependency, CI action or build step puts malicious code into released images. | T | TID-301 | P-04 | 9.5 Critical | Dependencies pinned by version and CI actions by commit (exists); Dependabot updates for the CI actions (exists); protected main branch with required checks (exists); dependency register, software bill of materials and weekly vulnerability scan (exists); signed, reproducible releases (planned) | partial |
+| T-30 | E-16 | A vulnerability published in a dependency stays exploitable in installed devices, because nobody notices it or no update reaches them. | T, E | TID-210 | P-01, P-05 | 8.8 High | Vulnerability reporting policy (exists, `SECURITY.md`); dependency register with a weekly vulnerability scan (exists); the update mechanism of T-26 to T-28 (planned) | partial |
 | T-31 | E-18 | Someone at the cabinet connects a laptop to a front service port and manages the device without a login, because the port is trusted for being local. | S, E | TID-116 | P-03 | 8.4 High | Same login, roles and audit on the front ports as on the management interface (planned); never a console or shell on them (planned); both ports can be switched off (planned) | planned |
 | T-32 | E-18 | An engineer unplugs or walks away without logging out, and the next person at the port continues the session. | S | none | P-02, P-03 | 5.4 Medium | Session ends when the cable is unplugged (planned); idle lock and time limit for cables that do not show it (planned) | planned |
 | T-33 | E-18 | Malware on an engineer's laptop sends commands inside the session the engineer has opened. | S, T | TID-303 | P-05 | 5.3 Medium | Permissions limited by role, so no single session can do everything (planned); configuration changes audited and reported to SCADA as an event (planned); updates, backups and configuration files accepted only with a valid signature, whatever the laptop says (planned); control of the laptops (environment) | planned |
@@ -397,16 +397,12 @@ installation or of a process rather than of the device), or that no entry fits i
 Third-party code that reaches the device or the build. Each one is part of the attack
 surface of T-29 and T-30.
 
-**Today**
-
-| Dependency | Version | Used for | Reaches the device | How it is watched |
-|---|---|---|---|---|
-| nlohmann_json | 3.12.0 (pinned in `conanfile.py`) | diagnostic JSON output of `grid-monitor` | yes | upstream advisories, checked by hand for now |
-| GoogleTest | 1.17.0 (pinned in `conanfile.py`) | unit tests | no (test only) | upstream advisories |
-| GCC 13, Clang 18, CMake, Ninja | Ubuntu 24.04 packages | compiling and building | the code they produce | distribution security updates |
-| Conan | 2.31.2 (pinned in CI) | fetching and building the dependencies above | no | release notes on version updates |
-| clang-tidy 18, cppcheck 2.13 | Ubuntu 24.04 packages | static-analysis gate in CI | no | distribution security updates |
-| GitHub Actions: `actions/checkout`, `actions/cache` | pinned to commit hashes (v7.0.1, v6.1.0) | CI | no, but they run with access to the source | Dependabot version updates |
+**Today.** The [dependency register](dependencies.toml) lists every component with its
+version, licence, source, purpose, whether it ships in the device and how its
+vulnerabilities are watched. CI compares it with what the build really uses and writes a
+software bill of materials (CycloneDX) of what ships. A weekly scan looks up known
+vulnerabilities. Its limits: the database is not complete, and the compilers and their C++
+runtime are watched through Ubuntu's security updates, outside the scan and the SBOM.
 
 **Planned (chosen when the part is built)**
 
@@ -418,9 +414,7 @@ surface of T-29 and T-30.
 | Protocol stacks | IEC 60870-5-104 and IEC 61850 libraries | yes |
 | Bootloader | the board's verified-boot chain (for example U-Boot with signed images) | yes |
 
-When the first planned dependency lands, a dependency register replaces these tables:
-every component with its version, licence, source and known vulnerabilities, and a
-software bill of materials for each release.
+A dependency moves from this table to the register in the change that adds it.
 
 ## 8. Assumptions and residual risk
 
@@ -482,3 +476,4 @@ longer apply as withdrawn, and adds a row below.
 | 0.2 | 2026-12-12 | T-11: the local HMI needs a login by default, viewing included; a status-only page without login is an optional security setting. |
 | 0.3 | 2026-12-12 | Front ports: new elements E-18 (RS-232 and USB Type-B service ports) and E-19 (USB stick port), new threats T-31 to T-38; configuration files: T-39 and T-40; T-06, T-18, T-20, T-23 and T-26 and the profiles P-02, P-03 and P-05 cover them. |
 | 0.4 | 2026-12-12 | Commissioning and reset (ADR 0008): new threats T-41 and T-42; T-11 and T-25 updated. |
+| 0.5 | 2026-12-13 | Dependency register, SBOM and weekly vulnerability scan exist (T-29, T-30); the register replaces the table of current dependencies. |
