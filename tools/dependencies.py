@@ -5,6 +5,7 @@ Usage:
   tools/dependencies.py check        compare docs/security/dependencies.toml with what Conan
                                      resolves and with the actions the workflows use
   tools/dependencies.py sbom FILE    write the CycloneDX SBOM of what ships in the device
+  tools/dependencies.py licences DIR copy the licence texts of what ships into DIR
   tools/dependencies.py scan         look up known vulnerabilities in OSV (needs a network)
 
 Exit status: 0 no problem, 1 problems found, 2 the command could not do its work.
@@ -21,6 +22,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -194,14 +196,35 @@ def check(register):
     return register_problems(register, resolved_libraries(), actions)
 
 
+def deploy(folder):
+    """Let conan/sbom_deployer.py write into folder."""
+    run_conan("install", ".", f"-pr:h={PROFILE}", "--build=missing",
+              f"--output-folder={folder}/build", "--deployer=conan/sbom_deployer.py",
+              f"--deployer-folder={folder}")
+
+
+def licence_problems(register, found):
+    """Shipped libraries without a licence text; most licences ask for a copy."""
+    return [f"{e['name']}: no licence text found" for e in register["dependency"]
+            if e["ships"] and e["source"] == "conan" and e["name"] not in found]
+
+
+def write_licences(register, target):
+    with tempfile.TemporaryDirectory() as folder:
+        deploy(folder)
+        source = pathlib.Path(folder) / "licences"
+        source.mkdir(exist_ok=True)
+        shutil.copytree(source, target, dirs_exist_ok=True)
+    found = {path.name for path in target.iterdir() if any(path.iterdir())}
+    return licence_problems(register, found)
+
+
 def write_sbom(register, target):
     """Write the SBOM and compare its components with the register."""
     version = subprocess.run(["git", "describe", "--tags", "--always", "--dirty"], cwd=ROOT,
                              capture_output=True, text=True, check=True).stdout.strip()
     with tempfile.TemporaryDirectory() as folder:
-        run_conan("install", ".", f"-pr:h={PROFILE}", "--build=missing",
-                  f"--output-folder={folder}/build", "--deployer=conan/sbom_deployer.py",
-                  f"--deployer-folder={folder}")
+        deploy(folder)
         sbom = json.loads((pathlib.Path(folder) / "sbom.cdx.json").read_text())
     sbom["metadata"]["component"]["version"] = version
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -224,6 +247,8 @@ def main():
             problems = scan_problems(register, osv_vulnerabilities, git_tag_exists, today)
         elif len(command) == 2 and command[0] == "sbom":
             problems = write_sbom(register, pathlib.Path(command[1]))
+        elif len(command) == 2 and command[0] == "licences":
+            problems = write_licences(register, pathlib.Path(command[1]))
         else:
             print(__doc__, file=sys.stderr)
             return 2
