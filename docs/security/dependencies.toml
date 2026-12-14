@@ -108,10 +108,11 @@ maintained = "yes (checked 2026-12-13)"
 watched = "Dependabot"
 
 # Known vulnerabilities we accept for now. Each needs a reason and a review date; the scan
-# fails when the date has passed or the entry is no longer needed.
+# fails when the date has passed or the entry is no longer needed. How to decide, and the
+# words a reason starts with: vulnerability-handling.md.
 #
 # [[accepted]]
 # dependency = "name"
 # id = "CVE-YYYY-NNNN"
-# reason = "why it does not affect this project"
+# reason = "vulnerable_code_not_in_execute_path: the evidence"
 # review_by = 2027-01-31

@@ -228,7 +228,8 @@ git config core.hooksPath .githooks
 ```
 
 Instructions for AI coding assistants are in [CLAUDE.md](CLAUDE.md). To report a
-vulnerability, see [SECURITY.md](SECURITY.md).
+vulnerability, see [SECURITY.md](SECURITY.md); how reports are handled is in
+[docs/security/vulnerability-handling.md](docs/security/vulnerability-handling.md).
 
 ## Build-system boundary
 
