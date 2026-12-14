@@ -1,6 +1,6 @@
 # Releases
 
-Version 0, 2026-12-13. How a release is made, how anyone can verify it, and what happens
+Version 0.1, 2026-12-14. How a release is made, how anyone can verify it, and what happens
 when the signing key is lost or stolen. Answers part of T-29 of the
 [threat model](security/threat-model.md).
 
@@ -14,11 +14,12 @@ when the signing key is lost or stolen. Answers part of T-29 of the
 
 ## Verify a release
 
-You need `git`, OpenSSH, and [GitHub CLI](https://cli.github.com/) 2.68 or newer. Put the
-release files in one folder, and set the version:
+You need `git`, OpenSSH, and [GitHub CLI](https://cli.github.com/) 2.68 or newer. Start in
+a new, empty folder:
 
 ```bash
 version=v1.1.0
+gh release download "${version}" --repo LeoBaeta/field-device-lab
 
 # 1. The files are complete.
 sha256sum --check SHA256SUMS
@@ -32,6 +33,13 @@ gh attestation verify "grid-monitor-${version}-linux-x86_64.tar.gz" \
 # 3. The maintainer signed the tag (in a clone of this repository, on main).
 git fetch --tags origin
 tools/verify-release-tag.sh "${version}"
+```
+
+A published release can't be changed, and GitHub signs the list of its files. A recent
+GitHub CLI checks that too (tried with 2.107):
+
+```bash
+gh release verify "${version}" --repo LeoBaeta/field-device-lab
 ```
 
 Step 3 trusts the public key in this repository. If that is not enough, compare its
@@ -61,7 +69,8 @@ Only the maintainer does this.
    tests without any cache, checks the hardening and the dependencies, and prepares a
    **draft** release.
 4. Download the files from the draft and follow steps 1 and 2 of "Verify a release".
-5. Write the release notes: what changed, security fixes, known limits. Publish.
+5. Write the release notes: what changed, security fixes with a link to their
+   [advisory](security/vulnerability-handling.md), known limits. Publish.
 
 A published tag or file is never replaced. A mistake is fixed in the next version.
 
