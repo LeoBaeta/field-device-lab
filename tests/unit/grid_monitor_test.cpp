@@ -76,6 +76,29 @@ TEST(GridMonitor, EmitsSixMeasurementsTwoEventsAndOneSummary)
         R"({"type":"summary","frames":6,"events_started":1,"events_ended":1,"active_events":0})");
 }
 
+TEST(GridMonitor, ShowsControlCharactersInAnUnknownScenarioNameAsCodes)
+{
+    // Escape sequences (ESC, 8-bit CSI), a new line and DEL would act on a terminal.
+    const auto result = run_with({"--scenario", "x\x1b[2J\x9b\n\x7f\\"});
+
+    EXPECT_EQ(result.status, exit_usage);
+    EXPECT_NE(result.err.find(R"(unknown scenario 'x\x1b[2J\x9b\x0a\x7f\x5c')"), std::string::npos)
+        << result.err;
+    for (const char letter : result.err) {
+        const auto code = static_cast<unsigned char>(letter);
+        EXPECT_TRUE(letter == '\n' || (code >= 0x20U && code < 0x7fU))
+            << "raw character " << static_cast<unsigned>(code) << " in: " << result.err;
+    }
+}
+
+TEST(GridMonitor, ShowsAnUnknownPrintableScenarioNameUnchanged)
+{
+    const auto result = run_with({"--scenario", "Phase B: swell #2"});
+
+    EXPECT_NE(result.err.find("unknown scenario 'Phase B: swell #2'"), std::string::npos)
+        << result.err;
+}
+
 TEST(GridMonitor, PutsEachEventRightAfterTheMeasurementThatCausedIt)
 {
     const auto lines = lines_of(run_with({"--scenario", "phase-b-voltage-sag"}).out);

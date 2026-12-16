@@ -7,6 +7,7 @@
 #include "field_device/voltage_sag.hpp"
 
 #include <exception>
+#include <string>
 
 namespace grid_monitor {
 
@@ -39,6 +40,31 @@ void report_rejected(
     err << '\n';
 }
 
+// Text from the command line, made safe to show: printable ASCII stays as it is, and every
+// other byte becomes \xNN, so that it can't act on a terminal or start a new line in a log.
+std::string printable(const std::string_view text)
+{
+    constexpr std::string_view hex_digits = "0123456789abcdef";
+    constexpr unsigned char first_printable = 0x20;
+    constexpr unsigned char last_printable = 0x7e;
+    constexpr unsigned digit_bits = 4;
+    constexpr unsigned digit_mask = 0x0f;
+
+    std::string shown;
+    shown.reserve(text.size());
+    for (const char letter : text) {
+        const auto code = static_cast<unsigned char>(letter);
+        if (code >= first_printable && code <= last_printable && letter != '\\') {
+            shown += letter;
+        } else {
+            shown += "\\x";
+            shown += hex_digits[code >> digit_bits];
+            shown += hex_digits[code & digit_mask];
+        }
+    }
+    return shown;
+}
+
 }  // namespace
 
 int run(const std::span<const std::string_view> args, std::ostream& out, std::ostream& err)
@@ -50,7 +76,7 @@ int run(const std::span<const std::string_view> args, std::ostream& out, std::os
 
     const std::string_view scenario = args[1];
     if (scenario != phase_b_voltage_sag) {
-        err << "grid-monitor: unknown scenario '" << scenario << "'\n" << usage;
+        err << "grid-monitor: unknown scenario '" << printable(scenario) << "'\n" << usage;
         return exit_usage;
     }
 
