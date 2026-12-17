@@ -1,6 +1,6 @@
 # Threat model
 
-Version 0.8, 2026-12-14. What the feeder-monitoring device must defend against, why, and
+Version 0.9, 2026-12-16. What the feeder-monitoring device must defend against, why, and
 how. It builds on the [security context](security-context.md) and is revised as the
 device grows (see [Review](#9-review)).
 
@@ -275,7 +275,7 @@ signalling health) and to the integrity of reported values come first, then acce
 control, communication, the platform and the supply chain. The order is by what the
 threat hits, not by score. Threats added later follow at the end: T-31 to T-38 are the
 front ports, T-39 and T-40 configuration files, T-41 and T-42
-commissioning and reset.
+commissioning and reset, T-43 text from outside in logs and on terminals.
 
 **Severity.** Each threat has a CVSS v4.0 base score. CVSS was made for scoring
 vulnerabilities, not design-time threats; here it serves as a consistent severity
@@ -342,6 +342,7 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-40 | E-06 | A user loads a configuration file that holds settings beyond their role, and they are applied because only the import is checked, not the content. | E | none | P-02 | 7.0 High | Every setting in a file checked against the role of the logged-in user, the whole file refused if one fails (planned); a test with a forbidden setting for each role (planned); files never hold passwords, private keys or the trust anchor (planned) | planned |
 | T-41 | E-18, E-07 | Someone else commissions a new or reset device first, installs their own certificate authority and so decides who can log in. | S, E | TID-310 | P-01, P-03 | 8.8 High | Before commissioning only the USB service port answers (planned); a code that only that device accepts, delivered separately and never sent (planned); growing delay after wrong codes (planned); the installer has to log in with a certificate from the new authority, so the audit record names a person (planned); someone who holds both the device and its code can still do it (accepted) | planned |
 | T-42 | E-09, E-18 | Someone resets a working device at the cabinet, to stop it, to lose its settings or to erase evidence. | T, R, D | TID-225 | P-02, P-03 | 5.2 Medium | A reset needs a request on the local HMI and the device code over the USB service port (planned); request, wrong codes and reset audited and sent to the collector (planned); audit records forwarded first, the number of missing ones kept (planned); the station keeps the code locked away and records who takes it (environment) | planned |
+| T-43 | E-05, E-07 | Text from outside, such as a user name or a value in a malformed request, is written raw into a record or onto an engineer's terminal; its control characters forge records, hide real ones or change what the terminal shows. | T, R | TID-225 | P-01, P-02 | 5.3 Medium | Characters that are not printable written as codes (`\xNN`), [coding rule C-26](coding-standard.md) (exists; one program today); a test with control characters for each place that writes text from outside (planned) | partial |
 
 ### CVSS vectors
 
@@ -389,8 +390,9 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-40 | E-06 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:L/VI:H/VA:L/SC:N/SI:L/SA:N` | 7.0 High |
 | T-41 | E-18, E-07 | `CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:L` | 8.8 High |
 | T-42 | E-09, E-18 | `CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:L` | 5.2 Medium |
+| T-43 | E-05, E-07 | `CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N` | 5.3 Medium |
 
-**Summary.** 42 threats. By severity: Critical 4, High 18, Medium 19, Low 1. By STRIDE category (a threat may have several): Spoofing 14, Tampering 20, Repudiation 3, Information disclosure 5, Denial of service 7, Elevation of privilege 16.
+**Summary.** 43 threats. By severity: Critical 4, High 18, Medium 20, Low 1. By STRIDE category (a threat may have several): Spoofing 14, Tampering 21, Repudiation 4, Information disclosure 5, Denial of service 7, Elevation of privilege 16.
 
 ## 7. Third-party dependencies
 
@@ -480,3 +482,4 @@ longer apply as withdrawn, and adds a row below.
 | 0.6 | 2026-12-13 | Compiler hardening exists and is checked in CI (T-04, T-18). |
 | 0.7 | 2026-12-13 | Signed version tags, checksums and build provenance exist (T-29). |
 | 0.8 | 2026-12-14 | Vulnerability handling process and target fix times exist (T-30). |
+| 0.9 | 2026-12-16 | New threat T-43, found by the [first advisory](https://github.com/LeoBaeta/field-device-lab/security/advisories/GHSA-r2h3-655m-8pgm): text from outside in logs and on terminals. |
