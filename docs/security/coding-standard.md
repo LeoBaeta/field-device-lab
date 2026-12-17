@@ -1,6 +1,6 @@
 # Secure coding standard
 
-Version 0, 2026-12-12. The rules for all C++ code in this repository, tests included. It
+Version 1, 2026-12-16. The rules for all C++ code in this repository, tests included. It
 plays the role of the secure coding standard in ISA/IEC 62443-4-1 (practice 4, secure
 implementation).
 
@@ -12,7 +12,7 @@ and [C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-stan
 coding standards, which are free to read. A few restrictions common in embedded work are
 added. This is a chosen subset: the project claims no conformance with SEI CERT or MISRA.
 
-**Why 25 rules.** They are the ones that make sense for the code and the design as they are
+**Why 26 rules.** They are the ones that make sense for the code and the design as they are
 now. SEI CERT C++ alone has 83 rules, and many concern features this code does not use.
 Coverage grows when the project needs it: with the first parser of outside input, with
 threads, with new language features, or when a bug shows that a rule is missing. A possible
@@ -59,6 +59,7 @@ that a rule is kept.
 | C-11 | Do not ignore an error result. Mark functions whose result matters `[[nodiscard]]`. | A failed write or check looks like a success. | ERR33-C | clang-tidy, compiler |
 | C-12 | Nothing that can throw runs before `main`, and no exception leaves a thread or a destructor. | The program ends without reaching its fail state. | ERR58-CPP, ERR51-CPP, DCL57-CPP | clang-tidy, review |
 | C-13 | Every path of a function returns a value, and a `switch` over an enumeration names every case. | A new state is silently treated as an old one. | MSC52-CPP | compiler |
+| C-26 | Before text from outside goes to a terminal, a log or a message, write each character that is not printable ASCII, and the backslash, as `\xNN`. | Control characters clear the screen, fake lines or forge log records (T-43, [GHSA-r2h3-655m-8pgm](https://github.com/LeoBaeta/field-device-lab/security/advisories/GHSA-r2h3-655m-8pgm)). | own | review, tests |
 
 ### Structure
 
@@ -113,8 +114,8 @@ macros.
    [`tools/test-coding-rules.py`](../../tools/test-coding-rules.py), which fails if the
    named check misses one, so an update cannot lose a check unnoticed. It uses the Clang
    build's flags.
-5. **Review** covers the rest: the rows marked review, every deviation, and C-09 for each
-   new input. Fuzzing will support C-05 and C-09 once there is a parser.
+5. **Review** covers the rest: the rows marked review, every deviation, C-09 for each new
+   input and C-26 for each new place that shows text from outside. Fuzzing will support C-05 and C-09 once there is a parser.
 
 One developer cannot provide an independent review; this limit is stated in
 [the requirements list](62443-4-2-mapping.md#2-common-constraints).
@@ -127,3 +128,4 @@ language or processor is added, and when a bug is found that a rule should have 
 | Version | Date | Change |
 |---|---|---|
 | 0 | 2026-12-12 | First version: 25 rules, stricter compiler warnings and tests of the rules. |
+| 1 | 2026-12-16 | C-26, after the first advisory: a bug that no rule covered. |
