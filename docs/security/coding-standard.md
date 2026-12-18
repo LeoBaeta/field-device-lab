@@ -115,7 +115,9 @@ macros.
    named check misses one, so an update cannot lose a check unnoticed. It uses the Clang
    build's flags.
 5. **Review** covers the rest: the rows marked review, every deviation, C-09 for each new
-   input and C-26 for each new place that shows text from outside. Fuzzing will support C-05 and C-09 once there is a parser.
+   input and C-26 for each new place that shows text from outside.
+6. **[Fuzzing](fuzzing.md)** supports C-05 and C-09 for code that reads bytes from outside:
+   today the frame decoder. It does not run in CI yet.
 
 One developer cannot provide an independent review; this limit is stated in
 [the requirements list](62443-4-2-mapping.md#2-common-constraints).

@@ -143,6 +143,16 @@ catch the mistakes it names, run:
 tools/test-coding-rules.py build/clang/Debug
 ```
 
+### Fuzzing
+
+[`tools/fuzz.sh`](tools/fuzz.sh) fuzzes the frame decoder with AFL++ and the sanitizers. It
+first has to find a deliberate bug in a decoder that is broken on purpose. How it works and
+what was found: [docs/security/fuzzing.md](docs/security/fuzzing.md).
+
+```bash
+tools/fuzz.sh 60        # minutes; needs afl++ and libclang-rt-17-dev
+```
+
 ### Compiler hardening
 
 Every build except the sanitizer ones uses the compiler's protections against exploits
