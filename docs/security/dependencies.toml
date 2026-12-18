@@ -72,6 +72,15 @@ maintained = "yes: Ubuntu 24.04 LTS"
 watched = "Ubuntu security updates; not in the scan"
 
 [[dependency]]
+name = "AFL++ 4.09c, with Clang 17 and its sanitizer libraries"
+source = "ubuntu"
+ships = false
+purpose = "fuzzing the frame decoder (tools/fuzz.sh); not used in CI"
+licence = "Apache-2.0; Apache-2.0 with the LLVM exception"
+maintained = "yes: active repository; Ubuntu 24.04 LTS (checked 2026-12-18)"
+watched = "Ubuntu security updates; not in the scan"
+
+[[dependency]]
 name = "actions/checkout"
 source = "github-action"
 ships = false
