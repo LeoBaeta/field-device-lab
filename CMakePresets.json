@@ -90,6 +90,31 @@
       "cacheVariables": {
         "FIELD_DEVICE_SANITIZERS": "thread"
       }
+    },
+    {
+      "name": "clang-fuzz",
+      "displayName": "Clang fuzz targets (libFuzzer)",
+      "description": "Fuzz targets with AddressSanitizer + UBSan; reuses the clang-debug Conan install. tools/fuzz.sh builds them with AFL++.",
+      "inherits": "clang-asan",
+      "binaryDir": "${sourceDir}/build/clang/fuzz",
+      "cacheVariables": {
+        "FIELD_DEVICE_FUZZING": true
+      }
+    },
+    {
+      "name": "afl-fuzz",
+      "displayName": "AFL++ fuzz targets",
+      "description": "The targets of clang-fuzz, built for AFL++; tools/fuzz.sh uses it. Takes the packages of the clang-debug Conan install but not its toolchain file, which sets the compiler to clang++.",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build/clang/afl",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "afl-clang-fast++",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/build/clang/Debug/generators",
+        "FIELD_DEVICE_SANITIZERS": "address,undefined",
+        "FIELD_DEVICE_WARNINGS_AS_ERRORS": true,
+        "FIELD_DEVICE_FUZZING": true
+      }
     }
   ],
   "buildPresets": [
@@ -120,6 +145,26 @@
     {
       "name": "clang-tsan",
       "configurePreset": "clang-tsan"
+    },
+    {
+      "name": "clang-fuzz",
+      "configurePreset": "clang-fuzz",
+      "targets": [
+        "frame-decoder-seeds",
+        "frame-decoder-replay",
+        "frame-decoder-fuzz",
+        "weak-decoder-fuzz"
+      ]
+    },
+    {
+      "name": "afl-fuzz",
+      "configurePreset": "afl-fuzz",
+      "targets": [
+        "frame-decoder-seeds",
+        "frame-decoder-replay",
+        "frame-decoder-fuzz",
+        "weak-decoder-fuzz"
+      ]
     }
   ],
   "testPresets": [

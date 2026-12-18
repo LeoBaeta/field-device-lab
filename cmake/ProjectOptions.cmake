@@ -122,3 +122,19 @@ if(FIELD_DEVICE_HARDENING AND NOT FIELD_DEVICE_SANITIZERS)
     endif()
     add_link_options(-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack)
 endif()
+
+# Fuzz targets (docs/security/fuzzing.md), among them a decoder that is broken on purpose.
+# Off in every build that is tested or released. Needs Clang or AFL++'s afl-clang-fast++.
+option(FIELD_DEVICE_FUZZING "Build the fuzz targets" OFF)
+
+if(FIELD_DEVICE_FUZZING)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        message(FATAL_ERROR "FIELD_DEVICE_FUZZING needs Clang")
+    endif()
+    if(NOT FIELD_DEVICE_SANITIZERS)
+        message(FATAL_ERROR "FIELD_DEVICE_FUZZING needs FIELD_DEVICE_SANITIZERS: "
+            "without them many bugs do not crash")
+    endif()
+    # Reports which code an input reaches; the fuzzer itself is linked per target.
+    add_compile_options(-fsanitize=fuzzer-no-link)
+endif()

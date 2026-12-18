@@ -90,3 +90,5 @@ if(CMAKE_NM AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF")
             -P "${CMAKE_CURRENT_SOURCE_DIR}/integration/check_forbidden_symbols.cmake"
     )
 endif()
+
+add_subdirectory(fuzz)

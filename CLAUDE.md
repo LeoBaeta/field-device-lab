@@ -37,6 +37,7 @@ Show the commands and their output; "should work" is not done.
 | `app/` | the `grid-monitor` executable: a thin CLI over the core, JSON Lines output |
 | `tests/unit/` | GoogleTest unit tests |
 | `tests/coding-rules/` | files with one deliberate mistake each; they prove the coding rules are enforced |
+| `tests/fuzz/` | fuzz target of the frame decoder, saved crashes, and a decoder that is broken on purpose to test the fuzzing |
 | `tests/integration/` | process tests: golden output, environment independence, imported-symbol scan |
 | `cmake/`, `CMakePresets.json`, `conan/profiles/` | build options, presets, Conan host profiles |
 | `docs/adr/` | architecture decision records |
