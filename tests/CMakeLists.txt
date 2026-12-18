@@ -2,6 +2,7 @@ include(GoogleTest)
 
 add_executable(field-device-unit-tests
     unit/diagnostic_json_test.cpp
+    unit/frame_codec_test.cpp
     unit/grid_monitor_test.cpp
     unit/quality_test.cpp
     unit/scenario_test.cpp

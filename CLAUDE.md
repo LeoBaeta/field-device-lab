@@ -33,7 +33,7 @@ Show the commands and their output; "should work" is not done.
 
 | Path | What |
 |---|---|
-| `include/field_device/`, `src/` | the `field_device_core` library: domain types, validation, voltage-sag detector, built-in scenario |
+| `include/field_device/`, `src/` | the `field_device_core` library: domain types, validation, voltage-sag detector, built-in scenario, binary frame codec |
 | `app/` | the `grid-monitor` executable: a thin CLI over the core, JSON Lines output |
 | `tests/unit/` | GoogleTest unit tests |
 | `tests/coding-rules/` | files with one deliberate mistake each; they prove the coding rules are enforced |
