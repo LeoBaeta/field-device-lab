@@ -12,6 +12,7 @@ if(BUILD_TESTING)
 endif()
 
 add_library(field_device_core
+    src/frame_codec.cpp
     src/measurement.cpp
     src/scenario.cpp
     src/validation.cpp
