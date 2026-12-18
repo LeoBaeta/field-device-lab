@@ -8,6 +8,7 @@ import datetime
 import pathlib
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools"))
 import dependencies as deps  # noqa: E402
@@ -133,6 +134,16 @@ class LicenceTest(unittest.TestCase):
 
     def test_shipped_library_without_licence_text_is_reported(self):
         self.assertIn("jsonlib", "".join(deps.licence_problems(REGISTER, set())))
+
+
+class DeployTest(unittest.TestCase):
+    def test_user_presets_are_left_alone(self):
+        # Conan would add the temporary folder to CMakeUserPresets.json; once the folder is
+        # deleted, every CMake preset command fails.
+        with unittest.mock.patch.object(deps, "run_conan") as run_conan:
+            deps.deploy("/tmp/example")
+        self.assertIn("--conf=tools.cmake.cmaketoolchain:user_presets=",
+                      run_conan.call_args.args)
 
 
 class ReadingTest(unittest.TestCase):
