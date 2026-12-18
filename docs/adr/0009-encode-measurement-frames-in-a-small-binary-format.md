@@ -1,6 +1,6 @@
 # ADR 0009: Encode measurement frames in a small binary format
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-18
 
@@ -124,7 +124,7 @@ Source `lab/f1`, session `s1`, sequence 3, 60 ms, 96 bytes in total:
   that adds the decoder. Threat model: T-04 changes when the decoder has been fuzzed.
 
 Reviewed by: Claude (AI assistant), which also drafted this record, 2026-12-18.
-Independent of the author: no.
+Independent of the author: no. Accepted by the maintainer, 2026-12-18.
 
 ## Consequences
 
