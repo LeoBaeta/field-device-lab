@@ -197,8 +197,13 @@ def check(register):
 
 
 def deploy(folder):
-    """Let conan/sbom_deployer.py write into folder."""
+    """Let conan/sbom_deployer.py write into folder.
+
+    The empty user_presets setting keeps Conan from adding the temporary folder to
+    CMakeUserPresets.json, which would break every CMake preset once it is deleted.
+    """
     run_conan("install", ".", f"-pr:h={PROFILE}", "--build=missing",
+              "--conf=tools.cmake.cmaketoolchain:user_presets=",
               f"--output-folder={folder}/build", "--deployer=conan/sbom_deployer.py",
               f"--deployer-folder={folder}")
 
