@@ -1,6 +1,6 @@
 # Fuzzing
 
-Version 0, 2026-12-18. How the code that reads bytes from outside is tested with inputs that
+Version 0.1, 2026-12-22. How the code that reads bytes from outside is tested with inputs that
 nobody thought of, and what came out. Part of the answer to T-04 of the
 [threat model](threat-model.md) and of CR 3.5 in the
 [requirements list](62443-4-2-mapping.md).
@@ -43,13 +43,14 @@ This check was needed from the start. Ubuntu's crash reporter holds a crashed pr
 more than a second, so AFL++ counted the first crashes as timeouts and reported none. The
 script now lets the sanitizers end the program in a way AFL++ recognises.
 
-What finds the deliberate bug (2026-12-18):
+What finds the deliberate bug (2026-12-18; CodeQL 2026-12-22):
 
 | Tool | Finds it |
 |---|---|
 | Warnings of GCC 13 and Clang 18 | no |
 | clang-tidy 18, with the project's checks | no |
 | cppcheck, with the project's settings | no |
+| CodeQL 2.27.7, GitHub's default setup | no, although it scanned the file |
 | AFL++ or libFuzzer with AddressSanitizer | yes, within seconds |
 
 The static tools are still useful for other mistakes, but they do not prove that a length is
@@ -91,3 +92,4 @@ run.
 | Version | Date | Change |
 |---|---|---|
 | 0 | 2026-12-18 | First version: the frame decoder. |
+| 0.1 | 2026-12-22 | CodeQL does not find the deliberate bug either. |
