@@ -29,12 +29,25 @@ The native development workflow uses:
 - Conan 2; and
 - Python with `pipx` for an isolated Conan installation.
 
-On Ubuntu, Ninja and pipx can be installed through APT, and Conan through pipx:
+On Ubuntu 24.04, everything except Conan comes from APT, and Conan through pipx:
 
 ```bash
-sudo apt-get install ninja-build pipx
+sudo apt-get update
+sudo apt-get install git g++ cmake ninja-build pipx
 pipx install conan
+pipx ensurepath
 ```
+
+Then open a new terminal, so that the shell finds `conan`.
+
+## Get the source
+
+```bash
+git clone https://github.com/LeoBaeta/field-device-lab.git
+cd field-device-lab
+```
+
+All commands below run in this folder.
 
 ## First-time Conan setup
 
@@ -49,6 +62,9 @@ Review the generated profile before using it:
 ```bash
 conan profile show
 ```
+
+It must name the compiler (`compiler=gcc`). If GCC was installed only after the profile was
+made, make it again with `conan profile detect --force`.
 
 Conan stores this machine-local configuration outside the repository under
 `~/.conan2/profiles/`. The project does not build with it directly: the committed host
@@ -89,7 +105,8 @@ ctest --preset gcc-debug
 | `clang-asan` | Clang Debug with AddressSanitizer and UBSan | reuses `clang-debug` |
 | `clang-tsan` | Clang Debug with ThreadSanitizer | reuses `clang-debug` |
 
-Clang builds live under `build/clang/` so they never share a tree with GCC builds.
+Clang builds live under `build/clang/` so they never share a tree with GCC builds. They need
+Clang itself (`sudo apt-get install clang` on Ubuntu).
 
 Each preset has the same name for configure, build and test:
 
@@ -123,6 +140,7 @@ a configured build's compile database and fails on any finding. Configure a pres
 first (Clang's flags suit clang-tidy best), then run it:
 
 ```bash
+conan install . --build=missing -pr:h conan/profiles/clang-debug
 cmake --preset clang-debug
 tools/static-analysis.sh build/clang/Debug
 ```
