@@ -1,6 +1,6 @@
 # Fuzzing
 
-Version 0.1, 2026-12-22. How the code that reads bytes from outside is tested with inputs that
+Version 0.1, 2026-12-23. How the code that reads bytes from outside is tested with inputs that
 nobody thought of, and what came out. Part of the answer to T-04 of the
 [threat model](threat-model.md) and of CR 3.5 in the
 [requirements list](62443-4-2-mapping.md).
@@ -62,9 +62,12 @@ for review and tests.
 | Date | Code | Time | Inputs | Result |
 |---|---|---|---|---|
 | 2026-12-18 | `decode()`, message version 1 | 1 hour on 4 cores | 330 million | nothing found |
+| 2026-12-22 | the same | 8 hours on 4 cores | 2.0 billion | nothing found |
 
-The inputs of that run reach every line of `decode()` except the answer to an empty message,
-which a unit test covers.
+The inputs of the first run reach every line of `decode()` except the answer to an empty message,
+which a unit test covers. The second run reached no more code than the first (410 edges in
+both), and its last new input came after less than 3 hours. More time with this target is
+unlikely to find more, until the decoder or the format changes.
 
 The weak decoder's bug is staged and is not counted as a result.
 
@@ -92,4 +95,4 @@ run.
 | Version | Date | Change |
 |---|---|---|
 | 0 | 2026-12-18 | First version: the frame decoder. |
-| 0.1 | 2026-12-22 | CodeQL does not find the deliberate bug either. |
+| 0.1 | 2026-12-23 | Result of the 8-hour run. CodeQL does not find the deliberate bug either. |
