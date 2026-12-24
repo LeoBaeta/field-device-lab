@@ -50,3 +50,4 @@ one superseded. Corrections that don't change the meaning are fine.
 | [0007](0007-use-conan-for-explicit-host-dependencies.md) | Use Conan for explicit host dependencies | accepted |
 | [0008](0008-commission-through-the-service-port.md) | Commission through the USB service port with a device code | accepted |
 | [0009](0009-encode-measurement-frames-in-a-small-binary-format.md) | Encode measurement frames in a small binary format | accepted |
+| [0010](0010-build-target-software-with-yocto-wrynose.md) | Build the target software with Yocto 6.0 (Wrynose), 64-bit ARM first | proposed |
