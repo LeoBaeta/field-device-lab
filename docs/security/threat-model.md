@@ -1,6 +1,6 @@
 # Threat model
 
-Version 0.10, 2026-12-18. What the feeder-monitoring device must defend against, why, and
+Version 0.11, 2026-12-24. What the feeder-monitoring device must defend against, why, and
 how. It builds on the [security context](security-context.md) and is revised as the
 device grows (see [Review](#9-review)).
 
@@ -406,11 +406,15 @@ software bill of materials (CycloneDX) of what ships. A weekly scan looks up kno
 vulnerabilities. Its limits: the database is not complete, and the compilers and their C++
 runtime are watched through Ubuntu's security updates, outside the scan and the SBOM.
 
+The [Yocto layers](../../platform/yocto/README.md) that build the target software are fixed
+to commits and registered too (ADR 0010). Nothing built with them is released yet. The scan
+and the SBOM do not cover them; that has to change before a release.
+
 **Planned (chosen when the part is built)**
 
 | Dependency | Choice open between | Reaches the device |
 |---|---|---|
-| Embedded Linux build | Yocto Project layers (core, BSP layer for the chosen board) | yes: the whole operating system |
+| Board support for the Linux build | the BSP layer of the chosen board | yes: kernel and bootloader |
 | Measurement-node firmware base | an RTOS such as Zephyr or FreeRTOS | yes |
 | TLS and cryptography | a maintained TLS library with a validated algorithm set | yes |
 | Protocol stacks | IEC 60870-5-104 and IEC 61850 libraries | yes |
@@ -484,3 +488,4 @@ longer apply as withdrawn, and adds a row below.
 | 0.8 | 2026-12-14 | Vulnerability handling process and target fix times exist (T-30). |
 | 0.9 | 2026-12-16 | New threat T-43, found by the [first advisory](https://github.com/LeoBaeta/field-device-lab/security/advisories/GHSA-r2h3-655m-8pgm): text from outside in logs and on terminals. |
 | 0.10 | 2026-12-18 | The decoder for the internal link exists and is fuzzed (T-04). |
+| 0.11 | 2026-12-24 | Section 7: Yocto layers chosen, fixed to commits and registered (ADR 0010, T-29). |

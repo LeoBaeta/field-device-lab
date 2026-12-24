@@ -9,7 +9,7 @@
 #   tools/dependencies.py scan      known vulnerabilities, weekly in CI
 #
 # Fields
-#   source      conan | github-action | ubuntu | pip
+#   source      conan | github-action | ubuntu | pip | yocto-layer
 #   ships       true if it becomes part of the device software
 #   maintained  is it still maintained, and when that was checked (look again yearly)
 #   watched     how a new vulnerability reaches us
@@ -52,6 +52,61 @@ repository = "https://github.com/conan-io/conan"
 tag = "2.31.2"
 maintained = "yes (checked 2026-12-13)"
 watched = "weekly scan"
+
+[[dependency]]
+name = "kas"
+version = "5.5"
+source = "pip"
+ships = false
+purpose = "fetches the Yocto layers at fixed commits (platform/yocto); not used in CI"
+licence = "MIT"
+repository = "https://github.com/siemens/kas"
+tag = "5.5"
+maintained = "yes: active repository, latest release in use (checked 2026-12-24)"
+watched = "weekly scan"
+
+# The Yocto layers build the SDK (ADR 0010). Nothing built with them is released yet; before
+# that, `ships` has to be decided again and the scan and the SBOM have to cover them.
+
+[[dependency]]
+name = "bitbake"
+version = "6.0.5"
+source = "yocto-layer"
+ships = false
+purpose = "runs the Yocto build"
+licence = "GPL-2.0-only, parts MIT"
+maintained = "yes: release branch wrynose, supported until April 2030 (checked 2026-12-24)"
+watched = "by hand: release notes of each Yocto 6.0.x; not in the scan or the SBOM"
+
+[[dependency]]
+name = "openembedded-core"
+version = "6.0.5"
+source = "yocto-layer"
+ships = false
+purpose = "compiler, C library and base system of the target"
+licence = "MIT and GPL-2.0-only; each package has its own licence"
+maintained = "yes: release branch wrynose, supported until April 2030 (checked 2026-12-24)"
+watched = "by hand: release notes of each Yocto 6.0.x; not in the scan or the SBOM"
+
+[[dependency]]
+name = "meta-yocto"
+version = "6.0.5"
+source = "yocto-layer"
+ships = false
+purpose = "poky distribution settings and the genericarm64 machine"
+licence = "MIT for the recipes; each package has its own licence"
+maintained = "yes: release branch wrynose, supported until April 2030 (checked 2026-12-24)"
+watched = "by hand: release notes of each Yocto 6.0.x; not in the scan or the SBOM"
+
+[[dependency]]
+name = "meta-openembedded"
+version = "bb4179b4cd0f"
+source = "yocto-layer"
+ships = false
+purpose = "nlohmann-json for the target"
+licence = "MIT for the recipes; each package has its own licence"
+maintained = "yes: release branch wrynose, supported until April 2030 (checked 2026-12-24)"
+watched = "by hand: release notes of each Yocto 6.0.x; not in the scan or the SBOM"
 
 [[dependency]]
 name = "GCC 13 and Clang 18, with their C++ runtime"

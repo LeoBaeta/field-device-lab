@@ -40,6 +40,7 @@ Show the commands and their output; "should work" is not done.
 | `tests/fuzz/` | fuzz target of the frame decoder, saved crashes, and a decoder that is broken on purpose to test the fuzzing |
 | `tests/integration/` | process tests: golden output, environment independence, imported-symbol scan |
 | `cmake/`, `CMakePresets.json`, `conan/profiles/` | build options, presets, Conan host profiles |
+| `platform/yocto/` | the pinned Yocto layers and settings of the target SDK, for kas |
 | `docs/adr/` | architecture decision records |
 | `.clang-tidy`, `tests/.clang-tidy`, `cppcheck-suppressions.txt`, `tools/` | static-analysis configuration and gate |
 
