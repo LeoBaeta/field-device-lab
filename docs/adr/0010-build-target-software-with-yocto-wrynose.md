@@ -1,6 +1,6 @@
 # ADR 0010: Build the target software with Yocto 6.0 (Wrynose), 64-bit ARM first
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-24
 
@@ -74,7 +74,7 @@ What the two LTS releases contain (read from their layers on 2026-12-24):
   affected.
 
 Reviewed by: Claude (AI assistant), which also drafted this record, 2026-12-24.
-Independent of the author: no.
+Independent of the author: no. Accepted by the maintainer, 2026-12-24.
 
 ## Consequences
 
