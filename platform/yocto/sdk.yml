@@ -1,0 +1,48 @@
+# The Yocto layers and settings of the project's SDK (ADR 0010), for kas:
+#   KAS_WORK_DIR=FOLDER kas checkout platform/yocto/sdk.yml
+#
+# Every layer is fixed to a commit. Where a release tag is named too, kas stops if the tag
+# no longer points to that commit. meta-openembedded has no release tags. To take newer
+# commits, change them here in a pull request, together with the version in
+# docs/security/dependencies.toml.
+header:
+  version: 20
+
+distro: poky
+machine: genericarm64
+target: meta-toolchain
+
+repos:
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    tag: yocto-6.0.5
+    commit: 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
+    layers:
+      .: disabled
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    tag: yocto-6.0.5
+    commit: 16a03ed6c2db2fa1d7edac4f288a74958a00eb9f
+    layers:
+      meta:
+  meta-yocto:
+    url: https://git.yoctoproject.org/meta-yocto
+    tag: yocto-6.0.5
+    commit: e941c69844c28fc40c4f149251f7281207525abe
+    layers:
+      meta-poky:
+      meta-yocto-bsp:
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded.git
+    branch: wrynose
+    commit: bb4179b4cd0fb7ad7774db3c3cf3e1faac2ce915
+    layers:
+      meta-oe:
+
+local_conf_header:
+  sdk: |
+    # The dependencies of the target build. Header-only, so only the -dev package has files.
+    TOOLCHAIN_TARGET_TASK:append = " nlohmann-json-dev"
+  disk-space: |
+    # Delete each recipe's work folder once it is built.
+    INHERIT += "rm_work"
