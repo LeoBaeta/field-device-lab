@@ -3,7 +3,7 @@
 # threat model (threat-model.md).
 #
 # A new dependency is registered in the same change that adds it. CI compares this file
-# with what Conan resolves and with the actions the workflows use:
+# with what Conan resolves, with the actions the workflows use and with the Yocto layers:
 #   tools/dependencies.py check     register against reality
 #   tools/dependencies.py sbom F    the list of what ships, as CycloneDX
 #   tools/dependencies.py scan      known vulnerabilities, weekly in CI
