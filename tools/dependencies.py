@@ -3,7 +3,8 @@
 
 Usage:
   tools/dependencies.py check        compare docs/security/dependencies.toml with what Conan
-                                     resolves and with the actions the workflows use
+                                     resolves, with the actions the workflows use and with
+                                     the Yocto layers in platform/yocto
   tools/dependencies.py sbom FILE    write the CycloneDX SBOM of what ships in the device
   tools/dependencies.py licences DIR copy the licence texts of what ships into DIR
   tools/dependencies.py scan         look up known vulnerabilities in OSV (needs a network)
@@ -33,6 +34,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REGISTER = ROOT / "docs" / "security" / "dependencies.toml"
 WORKFLOWS = ROOT / ".github" / "workflows"
+KAS_FILES = ROOT / "platform" / "yocto"
 PROFILE = "conan/profiles/gcc-release"
 OSV_URL = "https://api.osv.dev/v1/query"
 CANARY = {
@@ -69,10 +71,40 @@ def actions_in(workflow):
     return {"/".join(name.split("/")[:2]) for name in used if not name.startswith(".")}
 
 
-def register_problems(register, libraries, actions):
+def layers_in(kas_file):
+    """{repository: (commit, tag)} in the `repos:` block of a kas file.
+
+    Reads only the plain layout that our files use, to need no YAML library.
+    """
+    block = re.search(r"^repos:\n((?:[ #].*\n|\n)*)", kas_file, re.M)
+    repositories = re.findall(r"^  ([\w-]+):\n((?: {4}.*\n|\n)*)", block[1] if block else "", re.M)
+    layers = {}
+    for name, body in repositories:
+        fields = dict(re.findall(r"^    (commit|tag): *(\S+)", body, re.M))
+        layers[name] = (fields.get("commit", ""), fields.get("tag", ""))
+    return layers
+
+
+def layer_problems(entries, layers):
+    """Layers that are not fixed to a commit, or have another version in the register."""
+    problems = []
+    for name, (commit, tag) in layers.items():
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            problems.append(f"{name}: layer is not fixed to a commit")
+        if name in entries:
+            version = entries[name].get("version")
+            if not version:
+                problems.append(f"{name}: field 'version' is missing or empty")
+            elif not (tag.endswith(f"-{version}") if tag else commit.startswith(version)):
+                problems.append(f"{name}: registered {version}, the kas file has {tag or commit}")
+    return problems
+
+
+def register_problems(register, libraries, actions, layers=None):
     """Differences between the register and what the project really uses."""
     problems = []
     entries = {}
+    layers = layers or {}
     for entry in register["dependency"]:
         name = entry.get("name", "(no name)")
         if name in entries:
@@ -87,11 +119,13 @@ def register_problems(register, libraries, actions):
         if entry.get("tag") and entry.get("version", "") not in entry["tag"]:
             problems.append(f"{name}: tag {entry['tag']} is not version {entry['version']}")
 
-    for source, used in (("conan", set(libraries)), ("github-action", actions)):
+    for source, used in (("conan", set(libraries)), ("github-action", actions),
+                         ("yocto-layer", set(layers))):
         registered = {n for n, e in entries.items() if e.get("source") == source}
         problems += [f"{n}: used ({source}) but not registered" for n in sorted(used - registered)]
         problems += [f"{n}: registered ({source}) but not used" for n in sorted(registered - used)]
 
+    problems += layer_problems(entries, layers)
     for name, (version, ships) in libraries.items():
         entry = entries.get(name)
         if entry is None:
@@ -193,7 +227,12 @@ def check(register):
     actions = set()
     for workflow in WORKFLOWS.glob("*.yml"):
         actions |= actions_in(workflow.read_text())
-    return register_problems(register, resolved_libraries(), actions)
+    layers = {}
+    for kas_file in KAS_FILES.glob("*.yml"):
+        layers |= layers_in(kas_file.read_text())
+    if not layers:
+        raise CannotRun(f"no Yocto layers found in {KAS_FILES}")
+    return register_problems(register, resolved_libraries(), actions, layers)
 
 
 def deploy(folder):

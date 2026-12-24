@@ -31,6 +31,25 @@ REGISTER = {
 }
 CONAN = {"jsonlib": ("3.12.0", True), "testlib": ("1.17.0", False)}
 ACTIONS = {"actions/checkout"}
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+KAS = f"""
+repos:
+  # a comment
+  core:
+    url: https://example.org/core.git
+    tag: yocto-6.0.5
+    commit: {COMMIT}
+    layers:
+      meta:
+  extra:
+    url: https://example.org/extra
+    branch: wrynose
+    commit: {COMMIT}
+
+local_conf_header:
+  disk: |
+    INHERIT += "rm_work"
+"""
 
 
 def changed(index, **fields):
@@ -45,6 +64,32 @@ class RegisterTest(unittest.TestCase):
 
     def test_matching_register_has_no_problems(self):
         self.assertEqual(self.problems(), "")
+
+    def test_layers_are_read_from_the_kas_file(self):
+        self.assertEqual(deps.layers_in(KAS),
+                         {"core": (COMMIT, "yocto-6.0.5"), "extra": (COMMIT, "")})
+
+    def layer_problems(self, layers, **fields):
+        register = copy.deepcopy(REGISTER)
+        register["dependency"].append({**REGISTER["dependency"][2], "name": "core",
+                                       "source": "yocto-layer", "version": "6.0.5", **fields})
+        return "\n".join(deps.register_problems(register, CONAN, ACTIONS, layers))
+
+    def test_registered_layer_has_no_problems(self):
+        self.assertEqual(self.layer_problems({"core": (COMMIT, "yocto-6.0.5")}), "")
+        self.assertEqual(self.layer_problems({"core": (COMMIT, "")}, version=COMMIT[:12]), "")
+
+    def test_layer_problems_are_reported(self):
+        pinned = {"core": (COMMIT, "yocto-6.0.5")}
+        self.assertIn("extra: used", self.layer_problems({**pinned, "extra": (COMMIT, "")}))
+        self.assertIn("core: registered (yocto-layer) but not used", self.layer_problems({}))
+        self.assertIn("6.0.4", self.layer_problems(pinned, version="6.0.4"))
+        self.assertIn("version", self.layer_problems(pinned, version=""))
+
+    def test_layer_without_a_full_commit_is_reported(self):
+        for commit in ("", "wrynose", COMMIT[:12]):
+            self.assertIn("not fixed to a commit",
+                          self.layer_problems({"core": (commit, "yocto-6.0.5")}))
 
     def test_unregistered_library_is_reported(self):
         self.assertIn("newlib", self.problems(conan={**CONAN, "newlib": ("1.0", True)}))

@@ -24,3 +24,5 @@ This takes about 500 MB. kas stops if a release tag no longer points to its comm
    both; the commit is on the line that ends in `^{}`. For meta-openembedded, take the head
    of `wrynose`.
 3. Change the versions in the [dependency register](../../docs/security/dependencies.toml).
+4. `tools/dependencies.py check` fails if a layer is not fixed to a full commit, is not
+   registered, or has another version in the register. CI runs it too.
