@@ -4,7 +4,8 @@
 a commit, and the settings of the project's SDK. The reasons are in
 [ADR 0010](../../docs/adr/0010-build-target-software-with-yocto-wrynose.md).
 
-Status: the SDK builds. It has not been installed or used to build the project yet.
+Status: the SDK builds, and `grid-monitor` built with it passes its program tests under QEMU.
+It has not run on a real ARM64 device, and CI does not build it yet.
 
 ## Fetch the layers
 
@@ -57,6 +58,38 @@ sudo apparmor_parser -r /etc/apparmor.d/bitbake-field-device-lab
 ```
 
 Do not turn the restriction off for the whole system.
+
+## Install the SDK and build the project
+
+```bash
+sh "$KAS_WORK_DIR"/build/tmp/deploy/sdk/poky-*-toolchain-*.sh -y -d "$PWD/build/yocto-sdk"
+```
+
+It takes about 2 GB. Its files contain the full path of the folder, so do not move it: install
+it again instead. Then, in a terminal that you use only for the cross build:
+
+```bash
+. build/yocto-sdk/environment-setup-armv8a-poky-linux
+cmake --preset arm64-release
+cmake --build --preset arm64-release
+ctest --preset arm64-release
+```
+
+- Without the first line CMake says `Could not use disabled preset "arm64-release"`.
+- The compiler and `nlohmann_json` come from the SDK. Conan is not used.
+- The unit tests are not built for the target
+  ([ADR 0007](../../docs/adr/0007-use-conan-for-explicit-host-dependencies.md)). The program
+  tests run the ARM64 `grid-monitor` with the SDK's QEMU, against the same golden file as the
+  host builds.
+- QEMU runs the program, not the device: it says nothing about speed, the kernel or the board.
+
+To run the program by hand:
+
+```bash
+qemu-aarch64 -L "$OECORE_TARGET_SYSROOT" build/arm64/Release/grid-monitor --scenario phase-b-voltage-sag
+```
+
+`tools/check-hardening.py build/arm64/Release` checks its protections against exploits.
 
 ## Take newer commits
 
