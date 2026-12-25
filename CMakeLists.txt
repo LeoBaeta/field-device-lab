@@ -7,6 +7,10 @@ include(CTest)
 
 find_package(nlohmann_json 3.12.0 CONFIG REQUIRED)
 
+# The checks that run the finished program. On their own (with BUILD_TESTING off) they suit a
+# cross build, which does not build the host tests (ADR 0007).
+option(FIELD_DEVICE_PROCESS_TESTS "Test the finished grid-monitor program" "${BUILD_TESTING}")
+
 if(BUILD_TESTING)
     find_package(GTest 1.17.0 CONFIG REQUIRED)
 endif()
@@ -67,4 +71,9 @@ field_device_apply_warnings(grid-monitor)
 
 if(BUILD_TESTING)
     add_subdirectory(tests)
+endif()
+
+if(FIELD_DEVICE_PROCESS_TESTS)
+    enable_testing()
+    add_subdirectory(tests/integration)
 endif()
