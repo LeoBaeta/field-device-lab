@@ -91,6 +91,28 @@ qemu-aarch64 -L "$OECORE_TARGET_SYSROOT" build/arm64/Release/grid-monitor --scen
 
 `tools/check-hardening.py build/arm64/Release` checks its protections against exploits.
 
+## Prepare an SDK release
+
+Whoever publishes the SDK must also offer the source code of the programs in it
+([ADR 0011](../../docs/adr/0011-publish-the-sdk-as-a-release.md)). `sdk-sources.yml` saves it
+during the build:
+
+```bash
+kas build platform/yocto/sdk.yml:platform/yocto/sdk-sources.yml
+tools/package-sdk.py "$KAS_WORK_DIR" build/sdk-release
+```
+
+The second command puts the release files together: the installer, its package lists and SPDX
+file, the licence texts, the source code with the layers, and `SHA256SUMS`. It writes nothing
+if the source or the licence text of a package is missing. Plan for 5 GB of disk space.
+
+The check is needed because Yocto's `archiver` class skips a source without a warning when
+BitBake downloaded it as a shallow Git archive, as happened with binutils. The script takes
+such a source from the download folder.
+
+Turning `sdk-sources.yml` on or off makes BitBake remove files from `build/tmp/deploy`, even
+in a dry run (`bitbake -n`). It makes them again in the next build.
+
 ## Take newer commits
 
 1. Read the release notes of the new Yocto 6.0.x version.
