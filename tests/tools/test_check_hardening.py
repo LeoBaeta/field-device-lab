@@ -74,6 +74,16 @@ class CompileCommandTest(unittest.TestCase):
         self.assertIn("-mbranch-protection=standard", hardening.expected_flags(True, "aarch64"))
         self.assertNotIn("-fcf-protection=full", hardening.expected_flags(True, "aarch64"))
 
+    def test_processor_is_the_one_the_compiler_builds_for(self):
+        self.assertEqual(hardening.machine_of("aarch64-poky-linux\n"), "aarch64")
+        self.assertEqual(hardening.machine_of("x86_64-linux-gnu\n"), "x86_64")
+
+    def test_cross_compiler_keeps_its_sysroot(self):
+        command = "/sdk/aarch64-poky-linux-g++ -O2 --sysroot=/sdk/target -c a.cpp"
+        self.assertEqual(hardening.compiler_of(command),
+                         ["/sdk/aarch64-poky-linux-g++", "--sysroot=/sdk/target"])
+        self.assertEqual(hardening.compiler_of("/usr/bin/c++ -O3 -c a.cpp"), ["/usr/bin/c++"])
+
     def test_nothing_compiled_is_a_problem(self):
         self.assertEqual(len(hardening.command_problems([], True, "x86_64")), 1)
 
