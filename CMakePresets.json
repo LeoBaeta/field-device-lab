@@ -115,6 +115,26 @@
         "FIELD_DEVICE_WARNINGS_AS_ERRORS": true,
         "FIELD_DEVICE_FUZZING": true
       }
+    },
+    {
+      "name": "arm64-release",
+      "displayName": "ARM64 Release (Yocto SDK)",
+      "description": "Cross build for the device, warnings as errors. Needs the environment of the project's Yocto SDK (platform/yocto/README.md), not Conan. Its tests run grid-monitor under QEMU.",
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "$env{OECORE_TARGET_ARCH}",
+        "rhs": "aarch64"
+      },
+      "binaryDir": "${sourceDir}/build/arm64/Release",
+      "toolchainFile": "$env{OECORE_NATIVE_SYSROOT}/usr/share/cmake/OEToolchainConfig.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CROSSCOMPILING_EMULATOR": "qemu-aarch64;-L;$env{OECORE_TARGET_SYSROOT}",
+        "BUILD_TESTING": false,
+        "FIELD_DEVICE_PROCESS_TESTS": true,
+        "FIELD_DEVICE_WARNINGS_AS_ERRORS": true
+      }
     }
   ],
   "buildPresets": [
@@ -165,6 +185,10 @@
         "frame-decoder-fuzz",
         "weak-decoder-fuzz"
       ]
+    },
+    {
+      "name": "arm64-release",
+      "configurePreset": "arm64-release"
     }
   ],
   "testPresets": [
@@ -227,6 +251,11 @@
       "environment": {
         "TSAN_OPTIONS": "second_deadlock_stack=1"
       }
+    },
+    {
+      "name": "arm64-release",
+      "inherits": "base",
+      "configurePreset": "arm64-release"
     }
   ]
 }

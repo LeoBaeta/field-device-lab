@@ -155,6 +155,11 @@ BitBake recipe
   invokes normal CMake
 ```
 
+The preset `arm64-release` does the same with the project's Yocto SDK. It also sets
+`FIELD_DEVICE_PROCESS_TESTS=ON`: the tests of the finished program need no GoogleTest, so they
+run in a cross build too, through QEMU. That option follows `BUILD_TESTING` by default, so a
+recipe that switches off `BUILD_TESTING` builds no tests.
+
 CMake continues to call `find_package(nlohmann_json CONFIG REQUIRED)`. The Yocto SDK or
 recipe sysroot, rather than Conan, satisfies it. If the Yocto package does not expose a
 compatible config target, the integration will add a target-side adapter rather than

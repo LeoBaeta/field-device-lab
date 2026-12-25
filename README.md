@@ -104,6 +104,7 @@ ctest --preset gcc-debug
 | `clang-debug` | Clang Debug with libstdc++, warnings as errors | `-pr:h conan/profiles/clang-debug` |
 | `clang-asan` | Clang Debug with AddressSanitizer and UBSan | reuses `clang-debug` |
 | `clang-tsan` | Clang Debug with ThreadSanitizer | reuses `clang-debug` |
+| `arm64-release` | Release for 64-bit ARM, warnings as errors | none: needs the [Yocto SDK](platform/yocto/README.md) |
 
 Clang builds live under `build/clang/` so they never share a tree with GCC builds. They need
 Clang itself (`sudo apt-get install clang` on Ubuntu).
