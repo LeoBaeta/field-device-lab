@@ -1,0 +1,21 @@
+# Adds the source code and licence texts to a build of the SDK, for publishing it (ADR 0011):
+#   kas build platform/yocto/sdk.yml:platform/yocto/sdk-sources.yml
+#
+# The result is in build/tmp/deploy/sources/. The settings do not change what the SDK contains.
+header:
+  version: 20
+
+local_conf_header:
+  sources: |
+    INHERIT += "archiver"
+    # The upstream archives and the patches, separately, and the recipes.
+    ARCHIVER_MODE[src] = "original"
+    ARCHIVER_MODE[recipe] = "1"
+    # Every licence. The default saves only the GPL family.
+    COPYLEFT_LICENSE_INCLUDE = "*"
+    COPYLEFT_LICENSE_EXCLUDE = ""
+    # Only what ends up in the SDK, not the tools that built it. GCC is saved through
+    # gcc-source, which counts as "target".
+    COPYLEFT_RECIPE_TYPES = "target nativesdk cross-canadian"
+    # BitBake builds the kernel because of a recommended package, but the SDK does not contain it.
+    COPYLEFT_PN_EXCLUDE = "linux-yocto"
