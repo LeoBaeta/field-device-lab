@@ -1,6 +1,6 @@
 # ADR 0011: Give CI the target SDK through a GitHub release
 
-Status: proposed
+Status: accepted
 
 Date: 2026-12-25
 
