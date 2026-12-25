@@ -51,3 +51,4 @@ one superseded. Corrections that don't change the meaning are fine.
 | [0008](0008-commission-through-the-service-port.md) | Commission through the USB service port with a device code | accepted |
 | [0009](0009-encode-measurement-frames-in-a-small-binary-format.md) | Encode measurement frames in a small binary format | accepted |
 | [0010](0010-build-target-software-with-yocto-wrynose.md) | Build the target software with Yocto 6.0 (Wrynose), 64-bit ARM first | accepted |
+| [0011](0011-publish-the-sdk-as-a-release.md) | Give CI the target SDK through a GitHub release | proposed |
