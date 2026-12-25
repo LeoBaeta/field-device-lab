@@ -2,7 +2,8 @@
 #
 # Required: GRID_MONITOR (binary path), EXPECT_STATUS ("zero" or "nonzero").
 # Optional: ARGS (;-list), GOLDEN (expected stdout file), STDERR_MATCH (regex),
-#           EXPECT_EMPTY_STDERR (ON/OFF).
+#           EXPECT_EMPTY_STDERR (ON/OFF), EMULATOR (;-list, the command that runs a binary
+#           built for another processor).
 
 if(NOT DEFINED GRID_MONITOR OR NOT DEFINED EXPECT_STATUS)
     message(FATAL_ERROR "GRID_MONITOR and EXPECT_STATUS are required")
@@ -11,7 +12,7 @@ endif()
 string(REPLACE "," ";" arguments "${ARGS}")
 
 execute_process(
-    COMMAND "${GRID_MONITOR}" ${arguments}
+    COMMAND ${EMULATOR} "${GRID_MONITOR}" ${arguments}
     RESULT_VARIABLE status
     OUTPUT_VARIABLE stdout
     ERROR_VARIABLE stderr
