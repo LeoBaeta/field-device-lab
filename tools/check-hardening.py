@@ -17,7 +17,6 @@ Exit status: 0 protected, 1 something is missing, 2 the check could not do its w
 
 import json
 import pathlib
-import platform
 import re
 import shlex
 import subprocess
@@ -59,6 +58,17 @@ def expected_flags(optimised, machine):
     elif machine in ("aarch64", "arm64"):
         flags.append("-mbranch-protection=standard")
     return flags
+
+
+def compiler_of(command):
+    """The compiler in a compile command, with its sysroot if it is a cross compiler."""
+    words = shlex.split(command)
+    return words[:1] + [word for word in words[1:] if word.startswith("--sysroot=")]
+
+
+def machine_of(target):
+    """The processor in what `-dumpmachine` prints, for example aarch64-poky-linux."""
+    return target.strip().split("-")[0]
 
 
 def binary_problems(report):
@@ -105,7 +115,7 @@ def missed_in_weak_program(compiler):
                           "int main(int, char** argv) {\n"
                           "    char text[64];\n    std::strcpy(text, argv[0]);\n"
                           "    std::puts(text);\n}\n")
-        subprocess.run([compiler, *WEAK_FLAGS, source, "-o", program], check=True,
+        subprocess.run([*compiler, *WEAK_FLAGS, source, "-o", program], check=True,
                        capture_output=True)
         report = checksec(program)
     found = {problem.split(":")[0] for problem in binary_problems(report)}
@@ -126,13 +136,16 @@ def main():
     try:
         entries = json.loads((build_dir / "compile_commands.json").read_text())
         optimised = cache_value(build_dir, "CMAKE_BUILD_TYPE") != "Debug"
-        compiler = shlex.split(entries[0]["command"])[0] if entries else "c++"
+        compiler = compiler_of(entries[0]["command"]) if entries else ["c++"]
+        # Not this computer's processor: a cross build is for another one.
+        machine = machine_of(subprocess.run([*compiler, "-dumpmachine"], check=True,
+                                            capture_output=True, text=True).stdout)
         missed = missed_in_weak_program(compiler)
         if missed:
             raise CannotCheck("an unprotected program passed for: " + ", ".join(sorted(missed)))
         problems = [f"{PROGRAM}: {p}"
                     for p in binary_problems(checksec(build_dir / PROGRAM))]
-        problems += command_problems(entries, optimised, platform.machine())
+        problems += command_problems(entries, optimised, machine)
     except (CannotCheck, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(f"error: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
