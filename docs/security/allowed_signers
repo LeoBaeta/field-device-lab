@@ -1,3 +1,4 @@
 # Public keys whose signature on a release tag is accepted (format: ssh-keygen(1),
 # ALLOWED SIGNERS). Only public keys belong here. How a key is replaced: docs/releasing.md.
-maintainer namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBltM2R5oJ0YBqiWPvCidBbwCV4gUWzdHFyVmoUzSlt0
+maintainer namespaces="git",valid-before="20261217" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBltM2R5oJ0YBqiWPvCidBbwCV4gUWzdHFyVmoUzSlt0
+maintainer namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL8JbxICkK4VK/fj8+hExLIWYOdNoqxgeODT851jO+ju
