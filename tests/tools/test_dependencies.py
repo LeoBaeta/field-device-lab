@@ -123,6 +123,36 @@ class RegisterTest(unittest.TestCase):
         self.assertIn("twice", self.problems(register))
 
 
+class SdkReleaseTest(unittest.TestCase):
+    """The SDK in CI has to be the one built from the layers in sdk.yml."""
+
+    def problems(self, kas=KAS, version="6.0.5-1", **fields):
+        pin = {"tag": "sdk-6.0.5-1", "settings_sha256": deps.settings_hash(KAS), **fields}
+        register = copy.deepcopy(REGISTER)
+        register["dependency"].append({**REGISTER["dependency"][2], "name": "sdk",
+                                       "source": "yocto-sdk", "version": version})
+        return "\n".join(deps.sdk_problems(register, pin, kas))
+
+    def test_sdk_of_these_settings_has_no_problems(self):
+        self.assertEqual(self.problems(), "")
+
+    def test_changed_layer_needs_a_new_sdk(self):
+        self.assertIn("new SDK", self.problems(KAS.replace(COMMIT, COMMIT[::-1])))
+
+    def test_changed_setting_needs_a_new_sdk(self):
+        self.assertIn("new SDK", self.problems(KAS.replace("rm_work", "other")))
+
+    def test_comments_and_empty_lines_do_not_matter(self):
+        self.assertEqual(self.problems(KAS.replace("# a comment", "# another\n\n    # one")), "")
+
+    def test_other_version_in_the_register_is_reported(self):
+        self.assertIn("6.0.5-2", self.problems(version="6.0.5-2"))
+
+    def test_sdk_that_is_not_registered_is_reported(self):
+        pin = {"tag": "sdk-6.0.5-1", "settings_sha256": deps.settings_hash(KAS)}
+        self.assertIn("not registered", "\n".join(deps.sdk_problems(REGISTER, pin, KAS)))
+
+
 class ScanTest(unittest.TestCase):
     def scan(self, register=REGISTER, found=None, canary=True, tag_exists=lambda *_: True):
         answers = {deps.CANARY["repository"]: [{"id": deps.CANARY["expect"]}] if canary else []}

@@ -3,13 +3,13 @@
 # threat model (threat-model.md).
 #
 # A new dependency is registered in the same change that adds it. CI compares this file
-# with what Conan resolves, with the actions the workflows use and with the Yocto layers:
+# with what Conan resolves, with the actions the workflows use, and with the Yocto layers and SDK:
 #   tools/dependencies.py check     register against reality
 #   tools/dependencies.py sbom F    the list of what ships, as CycloneDX
 #   tools/dependencies.py scan      known vulnerabilities, weekly in CI
 #
 # Fields
-#   source      conan | github-action | ubuntu | pip | yocto-layer
+#   source      conan | github-action | ubuntu | pip | yocto-layer | yocto-sdk
 #   ships       true if it becomes part of the device software
 #   maintained  is it still maintained, and when that was checked (look again yearly)
 #   watched     how a new vulnerability reaches us
@@ -65,8 +65,19 @@ tag = "5.5"
 maintained = "yes: active repository, latest release in use (checked 2026-12-24)"
 watched = "weekly scan"
 
-# The Yocto layers build the SDK (ADR 0010). Nothing built with them is released yet; before
-# that, `ships` has to be decided again and the scan and the SBOM have to cover them.
+# The Yocto layers build the SDK (ADR 0010, ADR 0011). The SDK is published as a development
+# tool; no device software built with it is released yet. Before that, `ships` has to be decided
+# again and the scan and the SBOM have to cover it.
+
+[[dependency]]
+name = "Yocto SDK of this project"
+version = "6.0.5-1"
+source = "yocto-sdk"
+ships = false
+purpose = "cross-compiles the software for 64-bit ARM, also in CI (tools/install-sdk.py)"
+licence = "each program has its own; texts and source code are in the release sdk-6.0.5-1"
+maintained = "yes: built by this project from the layers below (checked 2026-12-26)"
+watched = "by hand: release notes of each Yocto 6.0.x; not in the scan or the SBOM"
 
 [[dependency]]
 name = "bitbake"
@@ -157,7 +168,7 @@ watched = "Dependabot"
 name = "actions/upload-artifact"
 source = "github-action"
 ships = false
-purpose = "CI: attaches the SBOM to the run"
+purpose = "CI: attaches the SBOM and the ARM64 test build to the run"
 licence = "MIT"
 maintained = "yes (checked 2026-12-13)"
 watched = "Dependabot"
