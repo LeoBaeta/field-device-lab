@@ -84,7 +84,9 @@ the SDK; no workflow runs for these tags, and there is no build provenance.
 1. `main` is up to date and its checks are green.
 2. Build the SDK and prepare the files as in
    [Yocto layers and SDK](../platform/yocto/README.md#prepare-an-sdk-release).
-   `sdk.yml` has to be the one on `main`.
+   Build from the `sdk.yml` that the pull request with the new layers proposes.
+   That pull request can only be merged after step 5, so the tag names the commit of `main`
+   before it. The `sdk.yml` that was really used is in the release, with the source code.
 3. Create the signed tag, check it, push it, and upload the files to a draft:
 
    ```bash
@@ -97,7 +99,13 @@ the SDK; no workflow runs for these tags, and there is no build provenance.
    ```
 
 4. Download the files from the draft into an empty folder and run
-   `sha256sum --check SHA256SUMS` there. Then publish, still not as the latest release.
+   `sha256sum --check SHA256SUMS` there. Install the SDK from them and run `arm64-release`.
+   Then publish, still not as the latest release.
+5. In the pull request with the new layers, put the tag, the installer's SHA-256 and the hash of
+   `sdk.yml` in [`sdk-release.toml`](../platform/yocto/sdk-release.toml), and the version in the
+   [dependency register](security/dependencies.toml). `tools/dependencies.py check` names the
+   hash of `sdk.yml`. The hash in the repository is what ties the files to the project: the
+   signed tag covers a commit, not the files.
 
 The source code stays available for as long as the installer does: remove them only together.
 

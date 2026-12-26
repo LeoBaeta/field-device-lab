@@ -1,6 +1,6 @@
 # Threat model
 
-Version 0.11, 2026-12-24. What the feeder-monitoring device must defend against, why, and
+Version 0.12, 2026-12-26. What the feeder-monitoring device must defend against, why, and
 how. It builds on the [security context](security-context.md) and is revised as the
 device grows (see [Review](#9-review)).
 
@@ -328,7 +328,7 @@ installation or of a process rather than of the device), or that no entry fits i
 | T-26 | E-10 | An unsigned or wrongly verified update package, sent over a management connection or read from a USB stick, is installed on either processor. | T, E | TID-211, TID-213 | P-01, P-03, P-04 | 9.3 Critical | Update packages signed with keys kept offline in hardware, and the signature checked before anything is written (planned); only the security administrator role may start an update, and every update is audited (planned) | planned |
 | T-27 | E-10 | An older version, correctly signed but vulnerable, is installed to reopen a fixed hole. | T | TID-216 | P-02, P-03 | 7.5 High | Anti-rollback: a security version in the signed metadata, checked against a counter the attacker cannot lower (planned) | planned |
 | T-28 | E-10 | An update interrupted by power loss, or a bad image, leaves the device unable to boot or without its essential functions. | D | TID-217 | P-01, P-02 | 6.9 Medium | Two system partitions with automatic fallback when the new one fails its health check (planned); tested by cutting power during updates (planned) | planned |
-| T-29 | E-16 | A compromised dependency, CI action or build step puts malicious code into released images. | T | TID-301 | P-04 | 9.5 Critical | Dependencies pinned by version and CI actions by commit (exists); Dependabot updates for the CI actions (exists); protected main branch with required checks (exists); dependency register, software bill of materials and weekly vulnerability scan (exists); signed version tags, checksums and build provenance for [releases](../releasing.md) (exists); reproducible builds (planned) | partial |
+| T-29 | E-16 | A compromised dependency, CI action or build step puts malicious code into released images. | T | TID-301 | P-04 | 9.5 Critical | Dependencies pinned by version and CI actions by commit (exists); Dependabot updates for the CI actions (exists); protected main branch with required checks (exists); dependency register, software bill of materials and weekly vulnerability scan (exists); signed version tags, checksums and build provenance for [releases](../releasing.md) (exists); the SHA-256 of the cross-compilation SDK checked before CI runs it (exists; the SDK itself has no build provenance); reproducible builds (planned) | partial |
 | T-30 | E-16 | A vulnerability published in a dependency stays exploitable in installed devices, because nobody notices it or no update reaches them. | T, E | TID-210 | P-01, P-05 | 8.8 High | Vulnerability reporting policy with target fix times (exists, `SECURITY.md`); [handling process](vulnerability-handling.md) for reports and dependencies (exists); dependency register with a weekly vulnerability scan (exists); the update mechanism of T-26 to T-28 (planned) | partial |
 | T-31 | E-18 | Someone at the cabinet connects a laptop to a front service port and manages the device without a login, because the port is trusted for being local. | S, E | TID-116 | P-03 | 8.4 High | Same login, roles and audit on the front ports as on the management interface (planned); never a console or shell on them (planned); both ports can be switched off (planned) | planned |
 | T-32 | E-18 | An engineer unplugs or walks away without logging out, and the next person at the port continues the session. | S | none | P-02, P-03 | 5.4 Medium | Session ends when the cable is unplugged (planned); idle lock and time limit for cables that do not show it (planned) | planned |
@@ -407,8 +407,12 @@ vulnerabilities. Its limits: the database is not complete, and the compilers and
 runtime are watched through Ubuntu's security updates, outside the scan and the SBOM.
 
 The [Yocto layers](../../platform/yocto/README.md) that build the target software are fixed
-to commits and registered too (ADR 0010). Nothing built with them is released yet. The scan
-and the SBOM do not cover them; that has to change before a release.
+to commits and registered too (ADR 0010). The SDK built from them is published as a
+development tool, and CI uses it (ADR 0011). CI runs its installer only if the SHA-256 is the one
+in the repository, and the check fails if the layers change without a new SDK. The maintainer
+builds the SDK, so a manipulated maintainer's computer could still put code into it. That is
+accepted for testing only: no device software built with it is released yet. The scan and the
+SBOM do not cover the layers and the SDK; that has to change before such a release.
 
 **Planned (chosen when the part is built)**
 
@@ -489,3 +493,4 @@ longer apply as withdrawn, and adds a row below.
 | 0.9 | 2026-12-16 | New threat T-43, found by the [first advisory](https://github.com/LeoBaeta/field-device-lab/security/advisories/GHSA-r2h3-655m-8pgm): text from outside in logs and on terminals. |
 | 0.10 | 2026-12-18 | The decoder for the internal link exists and is fuzzed (T-04). |
 | 0.11 | 2026-12-24 | Section 7: Yocto layers chosen, fixed to commits and registered (ADR 0010, T-29). |
+| 0.12 | 2026-12-26 | Section 7: the project's SDK is published, and CI checks it before use (ADR 0011, T-29). |

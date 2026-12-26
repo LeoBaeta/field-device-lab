@@ -26,8 +26,8 @@ Before calling a change done, also run the strict presets CI runs:
   `tools/test-coding-rules.py build/clang/Debug`;
 - the hardening check: `tools/check-hardening.py build/Release`, and the same for
   `build/clang/Debug`;
-- `arm64-release`, if the Yocto SDK is installed (`platform/yocto/README.md`). CI does not
-  run it yet.
+- `arm64-release`, with the Yocto SDK (`tools/install-sdk.py`, then
+  `platform/yocto/README.md`).
 
 Show the commands and their output; "should work" is not done.
 
