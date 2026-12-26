@@ -4,7 +4,8 @@
 Usage:
   tools/dependencies.py check        compare docs/security/dependencies.toml with what Conan
                                      resolves, with the actions the workflows use and with
-                                     the Yocto layers in platform/yocto
+                                     the Yocto layers in platform/yocto, and check that the
+                                     published SDK was built from these layers
   tools/dependencies.py sbom FILE    write the CycloneDX SBOM of what ships in the device
   tools/dependencies.py licences DIR copy the licence texts of what ships into DIR
   tools/dependencies.py scan         look up known vulnerabilities in OSV (needs a network)
@@ -19,6 +20,7 @@ dependency has no vulnerability.
 """
 
 import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -97,6 +99,27 @@ def layer_problems(entries, layers):
                 problems.append(f"{name}: field 'version' is missing or empty")
             elif not (tag.endswith(f"-{version}") if tag else commit.startswith(version)):
                 problems.append(f"{name}: registered {version}, the kas file has {tag or commit}")
+    return problems
+
+
+def settings_hash(kas_file):
+    """SHA-256 of a kas file without comment lines and empty lines."""
+    lines = [line for line in kas_file.splitlines() if not re.match(r"\s*(#|$)", line)]
+    return hashlib.sha256("".join(f"{line}\n" for line in lines).encode()).hexdigest()
+
+
+def sdk_problems(register, pin, kas_file):
+    """The published SDK is not the one of these layers, or not the registered one."""
+    problems = []
+    settings = settings_hash(kas_file)
+    if pin["settings_sha256"] != settings:
+        problems.append(f"sdk.yml has changed since {pin['tag']} was built: publish a new SDK "
+                        f"and update sdk-release.toml (settings_sha256 is now {settings})")
+    versions = [e.get("version") for e in register["dependency"] if e.get("source") == "yocto-sdk"]
+    if not versions:
+        problems.append(f"{pin['tag']}: used (yocto-sdk) but not registered")
+    problems += [f"registered SDK {version}, sdk-release.toml has {pin['tag']}"
+                 for version in versions if pin["tag"] != f"sdk-{version}"]
     return problems
 
 
@@ -232,7 +255,9 @@ def check(register):
         layers |= layers_in(kas_file.read_text())
     if not layers:
         raise CannotRun(f"no Yocto layers found in {KAS_FILES}")
-    return register_problems(register, resolved_libraries(), actions, layers)
+    pin = tomllib.loads((KAS_FILES / "sdk-release.toml").read_text())
+    return (register_problems(register, resolved_libraries(), actions, layers)
+            + sdk_problems(register, pin, (KAS_FILES / "sdk.yml").read_text()))
 
 
 def deploy(folder):

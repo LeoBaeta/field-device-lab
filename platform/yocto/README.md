@@ -5,7 +5,10 @@ a commit, and the settings of the project's SDK. The reasons are in
 [ADR 0010](../../docs/adr/0010-build-target-software-with-yocto-wrynose.md).
 
 Status: the SDK builds, and `grid-monitor` built with it passes its program tests under QEMU.
-It has not run on a real ARM64 device, and CI does not build it yet.
+CI does the same on every pull request. It has not run on a real ARM64 device.
+
+To cross-compile the project you do not have to build anything here: go to
+[Install the SDK and build the project](#install-the-sdk-and-build-the-project).
 
 ## Fetch the layers
 
@@ -62,10 +65,18 @@ Do not turn the restriction off for the whole system.
 ## Install the SDK and build the project
 
 ```bash
+tools/install-sdk.py
+```
+
+This downloads the published SDK (250 MB), checks its SHA-256 against
+[`sdk-release.toml`](sdk-release.toml), and installs it in `build/yocto-sdk`. To try an SDK that
+you built yourself, run its installer instead:
+
+```bash
 sh "$KAS_WORK_DIR"/build/tmp/deploy/sdk/poky-*-toolchain-*.sh -y -d "$PWD/build/yocto-sdk"
 ```
 
-It takes about 2 GB. Its files contain the full path of the folder, so do not move it: install
+The installed SDK takes about 2 GB. Its files contain the full path of the folder, so do not move it: install
 it again instead. Then, in a terminal that you use only for the cross build:
 
 ```bash
@@ -122,3 +133,6 @@ in a dry run (`bitbake -n`). It makes them again in the next build.
 3. Change the versions in the [dependency register](../../docs/security/dependencies.toml).
 4. `tools/dependencies.py check` fails if a layer is not fixed to a full commit, is not
    registered, or has another version in the register. CI runs it too.
+5. It also fails until there is a new SDK: build and
+   [publish it](../../docs/releasing.md#release-the-yocto-sdk), then change `sdk-release.toml`
+   and the register in the same pull request as the layers.

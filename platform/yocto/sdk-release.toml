@@ -1,0 +1,10 @@
+# The published SDK that CI and developers use (ADR 0011). tools/install-sdk.py checks the
+# installer's SHA-256 before it runs it.
+#
+# Changing sdk.yml needs a new SDK: docs/releasing.md, "Release the Yocto SDK".
+tag = "sdk-6.0.5-1"
+installer = "poky-glibc-x86_64-meta-toolchain-armv8a-genericarm64-toolchain-6.0.5.sh"
+sha256 = "317746d1b004625b9c0456689269de959dadfee25f22fe1c69c116bba22b5508"
+# Of the sdk.yml it was built from, without comments and empty lines.
+# `tools/dependencies.py check` compares it.
+settings_sha256 = "638508ccff077ea7b446ae61b1e95477e97c318ff2451b1c9342979a8854fb62"
