@@ -74,6 +74,33 @@ Only the maintainer does this.
 
 A published tag or file is never replaced. A mistake is fixed in the next version.
 
+## Release the Yocto SDK
+
+The SDK that cross-compiles the software has its own releases
+([ADR 0011](adr/0011-publish-the-sdk-as-a-release.md)), with tags such as `sdk-6.0.5-1`: the
+Yocto version and a number. They are never marked as the latest release. The maintainer builds
+the SDK; no workflow runs for these tags, and there is no build provenance.
+
+1. `main` is up to date and its checks are green.
+2. Build the SDK and prepare the files as in
+   [Yocto layers and SDK](../platform/yocto/README.md#prepare-an-sdk-release).
+   `sdk.yml` has to be the one on `main`.
+3. Create the signed tag, check it, push it, and upload the files to a draft:
+
+   ```bash
+   tag=sdk-6.0.5-1
+   git tag -s "${tag}" -m "Yocto SDK 6.0.5, number 1: <one line>"
+   tools/verify-release-tag.sh "${tag}"
+   git push origin "${tag}"
+   gh release create "${tag}" build/sdk-release/* --draft --latest=false --verify-tag \
+       --title "Yocto SDK ${tag#sdk-}" --notes-file NOTES
+   ```
+
+4. Download the files from the draft into an empty folder and run
+   `sha256sum --check SHA256SUMS` there. Then publish, still not as the latest release.
+
+The source code stays available for as long as the installer does: remove them only together.
+
 ## The signing key
 
 - An SSH key used only to sign in Git, protected by a passphrase, and separate from the key

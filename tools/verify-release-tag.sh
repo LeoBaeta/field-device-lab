@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check that a release tag was signed by the maintainer and names a commit of main.
 #
-# Usage: tools/verify-release-tag.sh v1.2.3
+# Usage: tools/verify-release-tag.sh v1.2.3          a release of the software
+#        tools/verify-release-tag.sh sdk-6.0.5-1     a release of the Yocto SDK
 #
 # The accepted keys are read from docs/security/allowed_signers on origin/main, not from
 # the tagged commit: otherwise anyone could tag a commit that lets their own key in.
@@ -17,7 +18,9 @@ refuse() {
     exit 1
 }
 
-[[ ${tag} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || refuse "'${tag}' is not a version such as v1.2.3"
+version='[0-9]+\.[0-9]+\.[0-9]+'
+[[ ${tag} =~ ^(v${version}|sdk-${version}-[0-9]+)$ ]] ||
+    refuse "'${tag}' is not a version such as v1.2.3 or sdk-6.0.5-1"
 [[ $(git cat-file -t "refs/tags/${tag}" 2>/dev/null) == tag ]] ||
     refuse "${tag} is not an annotated tag"
 # The name inside the signed object: a signed tag can be copied to another name.
