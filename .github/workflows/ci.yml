@@ -99,6 +99,63 @@ jobs:
           sudo apt-get install --yes --no-install-recommends checksec
           tools/check-hardening.py "${{ matrix.hardened-build }}"
 
+  # The same program for the device: compiler and libraries come from the project's Yocto SDK
+  # (ADR 0011), and QEMU runs the tests. Conan is not used.
+  arm64-release:
+    name: arm64-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SDK_ENVIRONMENT: build/yocto-sdk/environment-setup-armv8a-poky-linux
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install checksec
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends checksec
+
+      # Stops before running the installer if its SHA-256 is not the one in
+      # platform/yocto/sdk-release.toml.
+      - name: Download, check and install the SDK
+        run: tools/install-sdk.py
+
+      - name: Show tool versions
+        run: |
+          . "${SDK_ENVIRONMENT}"
+          cmake --version
+          ninja --version
+          aarch64-poky-linux-g++ --version
+          qemu-aarch64 --version
+
+      - name: Configure and build
+        run: |
+          . "${SDK_ENVIRONMENT}"
+          cmake --preset arm64-release
+          cmake --build --preset arm64-release
+
+      - name: Test
+        run: |
+          . "${SDK_ENVIRONMENT}"
+          ctest --preset arm64-release
+
+      - name: Check the compiler hardening
+        run: |
+          . "${SDK_ENVIRONMENT}"
+          tools/check-hardening.py build/arm64/Release
+
+      # To try on a board. Not a release: no checksum, signature or provenance.
+      - name: Attach the program to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grid-monitor-arm64-test-build
+          path: build/arm64/Release/grid-monitor
+          if-no-files-found: error
+          retention-days: 7
+
   static-analysis:
     name: clang-tidy and cppcheck
     runs-on: ubuntu-24.04
