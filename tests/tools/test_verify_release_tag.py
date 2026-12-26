@@ -69,6 +69,15 @@ class VerifyReleaseTagTest(unittest.TestCase):
         status, output = self.verify("v1.2.3")
         self.assertEqual(status, 0, output)
 
+    def test_signed_sdk_tag_is_accepted(self):
+        self.sign("sdk-6.0.5-1")
+        status, output = self.verify("sdk-6.0.5-1")
+        self.assertEqual(status, 0, output)
+
+    def test_sdk_tag_signed_by_another_key_is_refused(self):
+        self.sign("sdk-6.0.5-1", "other")
+        self.assert_refused("sdk-6.0.5-1", "signature")
+
     def test_annotated_tag_without_signature_is_refused(self):
         self.git("tag", "-a", "v1.2.3", "-m", "v1.2.3")
         self.assert_refused("v1.2.3", "signature")
@@ -100,6 +109,8 @@ class VerifyReleaseTagTest(unittest.TestCase):
     def test_name_that_is_not_a_version_is_refused(self):
         self.assert_refused("latest", "version")
         self.assert_refused("--help", "version")
+        for name in ("sdk-6.0.5", "sdk-6.0.5-", "sdk-latest", "v1.2.3-1", "xsdk-6.0.5-1"):
+            self.assert_refused(name, "version")
 
     def test_tag_that_does_not_exist_is_refused(self):
         self.assert_refused("v1.2.3", "annotated")
